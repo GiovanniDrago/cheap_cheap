@@ -1,0 +1,145 @@
+# Contract: Home Screen Widgets (Android)
+
+**Feature**: 002-home-screen-widgets
+**Date**: 2026-12-28
+
+This contract fixes the boundary between the Flutter app and the Android widget platform so implementation and tests share one vocabulary. Data structures are defined in [data-model.md](../data-model.md).
+
+## 1. Widget providers and metadata
+
+| Widget | Provider class (qualified) | Provider info XML | Layouts | Configuration activity |
+|---|---|---|---|---|
+| Month balance | `com.takasu.cheapcheap.widget.BalanceWidgetProvider` | `res/xml/month_balance_widget_info.xml` | `res/layout/widget_balance.xml` (responsive 2x1+) | none |
+| Budget | `com.takasu.cheapcheap.widget.BudgetWidgetProvider` | `res/xml/budget_widget_info.xml` | `res/layout/widget_budget.xml` (+ compact/wide variants) | `com.takasu.cheapcheap.WidgetConfigurationActivity` |
+
+Provider metadata rules:
+- Chooser labels: `@string/widget_month_balance_label` and `@string/widget_budget_label`, present in `res/values/strings.xml` (English) and `res/values-it/strings.xml` (Italian), generated from ARB keys and verified by a parity test.
+- Both providers: `android:exported="true"` receiver with `APPWIDGET_UPDATE` intent filter, `android:widgetCategory="home_screen"`, `android:resizeMode="horizontal|vertical"`, `android:updatePeriodMillis="1800000"` fallback.
+- `budget_widget_info.xml` sets `android:configure="com.takasu.cheapcheap.WidgetConfigurationActivity"` and `android:widgetFeatures="reconfigurable"` (no `configuration_optional` so placement opens configuration on all supported API levels).
+- Sizes: balance widget supports compact 2x1 and wider/taller resizes; budget widget minimum compact 2x2 with wide/expanded variants selectable from `AppWidgetManager` options. Essential values remain visible; long title truncates with ellipsis.
+- `WidgetConfigurationActivity` is declared with `APPWIDGET_CONFIGURE` intent filter, `android:exported="true"`, and the same Flutter embedding config/theme pattern as `MainActivity`.
+
+## 2. Dart entry points
+
+| Entry point | File/constraint | Behavior |
+|---|---|---|
+| `main()` | `lib/main.dart` | Normal app startup; after `AppState.create`, starts `WidgetSyncService` (initial sync + listener) and widget launch listener. Initializes Supabase/notifications as today. |
+| `configureMain()` | `lib/widget/widget_configure_main.dart`, annotated `@pragma('vm:entry-point')` | Calls `WidgetsFlutterBinding.ensureInitialized()`, then `HomeWidget.initiallyLaunchedFromHomeWidgetConfigure()`. When a widget ID string is returned, creates local `AppState` (no Supabase initialization), shows the localized `BudgetWidgetConfigForm` for that `appWidgetId`, and completes via Save/Cancel flow. If no ID is returned, exits/finishes safely. |
+
+## 3. Storage keys (all in `HomeWidgetPreferences`)
+
+| Key | Value | Writer | Reader |
+|---|---|---|---|
+| `widget.snapshot.v1` | JSON `WidgetSnapshot` string | Flutter `WidgetSyncService` | Balance/Budget providers, config form, Widgets screen |
+| `widget.budget.config.<appWidgetId>` | JSON `BudgetWidgetConfiguration` string | Config form, in-app edit, pinning receiver | Budget provider, config form, Widgets screen |
+
+Rules:
+- Keys are app-private; no financial data in logs or network.
+- `HomeWidget.saveWidgetData` writes are serialized (await each save before triggering provider update).
+- Pinned budget widgets use `androidPinnedDataKeyPrefix = "widget.budget.config."` and `androidPinnedData = jsonEncode(configuration)`.
+- Removing a budget widget deletes its config key in `BudgetWidgetProvider.onDeleted`.
+
+## 4. Snapshot and configuration parsing contract
+
+- Flutter writes valid JSON with `schemaVersion: 1` and all snapshot fields from `data-model.md`.
+- Native parser reads UTF-8 string JSON with `org.json`; any missing/invalid/unsupported schema yields the neutral placeholder or `refreshNeeded` state; it never throws/crashes the launcher update.
+- Config values: `budgetId` non-empty string; `representation` is `bar` or `gauge` (anything else defaults to `bar`).
+
+## 5. Rendering contract (states and rules)
+
+### Month balance widget
+
+1. Read `widget.snapshot.v1`; if missing/unparseable/unsupported or no entry for current local `YearMonth`:
+   - Missing snapshot -> neutral placeholder (app mark + `—`/localized placeholder from ARB-generated resource or snapshot) with tap opening home.
+   - Entry absent in valid snapshot -> `labels.refreshNeeded` state with tap opening home.
+2. Found entry -> display `monthLabel` and `amountText` (negative sign already formatted), with `accessibilityText` as root content description.
+3. Tap -> `cheapcheap://widget/balance` via `HomeWidgetLaunchIntent.getActivity`.
+
+### Budget widget
+
+Resolve state in this order:
+
+1. Config missing/invalid -> `labels.notConfigured` (title placeholder/`,`, tap opens home); no fake progress.
+2. Budget ID absent from snapshot (disabled/deleted) -> `labels.unavailable` (budget title if known, no stale numbers); tap opens home.
+3. `hasLimit == false` -> no-limit state: budget title + `labels.noLimit`; no percentage, no over-budget alarm; `progress` graphic absent/dimmed.
+4. Current period entry missing -> `labels.refreshNeeded`.
+5. Entry found ->
+   - Always show budget title, spent amount (`labels.spent` + `spentText`), limit (`labels.limit` + `limitText`), and `percentText`.
+   - `representation == bar`: horizontal bar filled by `progress` (0–100%).
+   - `representation == gauge`: semicircular dial with tick marks and needle/indicator at `progress` (empty at 0%, full at 100%), rendered as a `Bitmap` via Canvas into an `ImageView`.
+   - `isOverBudget == false`: normal palette, no alarm sign. At exactly 100% (`spent == limit`): full bar/gauge but no alarm.
+   - `isOverBudget == true`: red warning palette (`error`/`warning` colors from snapshot), visible warning/alarm icon (and `labels.overBudget` text), graphic capped at full, `percentText` shows real value >100% (e.g. `110%`). Not color-only.
+   - Set root `contentDescription` from entry `accessibilityText`; child text views not individually duplicated to TalkBack.
+6. Tap -> `cheapcheap://widget/budget?widgetId=<appWidgetId>` via `HomeWidgetLaunchIntent.getActivity`.
+
+Theme palette selection:
+- `themeMode == light` -> `colors.light`; `dark` -> `colors.dark`; `system` -> choose light/dark from device `Configuration.UI_MODE_NIGHT_MASK`.
+- Colors/text contrast remains legible in both; widget background uses palette surface with rounded corners.
+
+## 6. Configuration activity contract
+
+- Opened by the launcher when adding a Budget widget (`ACTION_APPWIDGET_CONFIGURE` with `EXTRA_APPWIDGET_ID`) or when editing via `reconfigurable`.
+- On entry, plugin sets activity result to `RESULT_CANCELED` until Dart calls `HomeWidget.finishHomeWidgetConfigure()`.
+- Form contents:
+  - Title/description (ARB localized).
+  - Enabled budget picker: each option shows budget title, formatted limit, and period ("Monthly"/"Annual"); selected by default only when editing existing valid config, otherwise first enabled budget or no selection requiring user choice (design: preselect first enabled budget for speed, user can change).
+  - Representation picker: Percentage bar (default) and Fuel gauge; live preview allowed.
+  - Save button enabled when an enabled budget is selected. On Save: write config key for widgetId, run snapshot sync if missing/stale, trigger `HomeWidget.updateWidget(BudgetWidgetProvider)`, re-arm boundary schedule, then `await HomeWidget.finishHomeWidgetConfigure()` (returns `RESULT_OK`).
+  - Cancel/back: finish activity without writing config and without success call -> result stays `RESULT_CANCELED`; for reconfigure, existing config remains unchanged.
+- No enabled budgets: show localized empty state explaining a budget must be created/enabled, with a direct action to open the budgets screen (pushing `BudgetsScreen` inside the config app) and a Cancel action; Save disabled. Returning after enabling/creating a budget refreshes the available list. No widget is placed if the user cancels.
+
+## 7. In-app Widgets screen contract
+
+- Settings screen adds a `Widgets` entry navigating to `WidgetsScreen`.
+- Screen displays:
+  - Month balance widget card: explanation + Add action (calls pin if supported; otherwise shows launcher instructions).
+  - Budget widget card: explanation + Add action (opens config form; when saved and pin is supported, calls `requestPinWidget(BudgetWidgetProvider, prefix "widget.budget.config.", data config JSON)`; when pin is unsupported, shows launcher instructions instead).
+  - Installed Budget widgets list (from `HomeWidget.getInstalledWidgets()` filtered by provider class): shows budget title/state and an Edit action opening the same config form with current values. Reconfiguration writes the config key, updates provider, refreshes list. Widgets whose budget is unavailable/not configured show matching status and can be edited.
+- All actions are no-ops-safe if the platform bridge is unavailable (tests use fake bridge); user sees localized messages.
+
+## 8. Update and scheduling contract
+
+- `WidgetSyncService`:
+  - Relevant-change fingerprint: canonical JSON of `expenses`, `budgets`, `settings.localeCode`, `settings.currency`, `settings.themeMode`, `settings.themeIndex`.
+  - Debounce ~300 ms; serialize sync runs; recompute snapshot with current time; save `widget.snapshot.v1`; update both providers (`HomeWidget.updateWidget(qualifiedAndroidName: ...)`); schedule boundary updates.
+  - Triggered: after app startup, when fingerprint changes on `AppState` notification, on app resume, and from config save if snapshot is missing.
+  - Failure of platform calls is caught and ignored (app keeps working offline); no financial data logged.
+- Boundary schedule via `HomeWidget.scheduleWidgetUpdates`:
+  - Balance provider: local first-of-month midnight instants for months in snapshot (excluding current/past).
+  - Budget provider: union of month-start instants (for monthly budgets) and local January 1 midnight instants (for annual budgets) within snapshot horizon.
+  - List is replaced on each sync; plugin prunes after last widget removal.
+- Manifest adds `es.antonborri.home_widget.HomeWidgetScheduledUpdateReceiver` (`exported="false"`) with `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`; `RECEIVE_BOOT_COMPLETED` already present.
+- Provider `updatePeriodMillis=1800000` ensures periodic fallback updates when alarms are delayed or timezone/DST shifts.
+
+## 9. Launch and click contract
+
+- `MainActivity` adds intent filter:
+  ```xml
+  <intent-filter>
+    <action android:name="es.antonborri.home_widget.action.LAUNCH" />
+  </intent-filter>
+  ```
+- Launch URIs:
+  - `cheapcheap://widget/balance` -> open app on monthly home view (pop to root/home tab).
+  - `cheapcheap://widget/budget?widgetId=<id>` -> read config; if referenced enabled budget exists in current `AppState`, push `BudgetStatsScreen` for that budget; otherwise open home view.
+- `HomeWidget.launches` is subscribed once at app root with a navigator key; handles initial and subsequent clicks; malformed/unknown URIs are ignored safely.
+
+## 10. Localization, theme, accessibility verification contract
+
+- All new user-facing strings exist in both `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`, and snapshot text is generated using the app's active locale/currency.
+- Android chooser labels/descriptions match ARB values (parity test).
+- Native widgets expose the snapshot `accessibilityText` as the root content description; essential status (over budget/unavailable/no limit/refresh needed) is not conveyed by color alone.
+- Widget colors adapt to light/dark and app theme setting from snapshot palette; legibility verified on supported sizes in quickstart.
+
+## 11. Failure handling
+
+| Failure | Behavior |
+|---|---|
+| Platform bridge throws during sync | Ignore; log no financial data; app remains functional; widgets keep previous snapshot |
+| Snapshot missing/corrupt | Native placeholder; app start regenerates |
+| Config corrupt/missing | Budget widget shows not-configured state; editable in app |
+| Budget disabled/deleted | Unavailable state; no stale values; can select another |
+| Exact alarm permission absent | Plugin uses inexact alarms; periodic 30-min update covers; no crash |
+| Launcher cannot pin | Show instructions for adding from launcher (config activity) |
+| App process killed / reboot | Native providers read persisted snapshot; scheduled receiver re-arms alarms |
+| Timezone/DST change | Periodic provider update picks entry for current local date; app resume resyncs horizon/schedule |

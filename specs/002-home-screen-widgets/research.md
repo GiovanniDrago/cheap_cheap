@@ -1,0 +1,159 @@
+# Phase 0 Research: Home Screen Widgets for Balance and Budget
+
+**Feature**: 002-home-screen-widgets
+**Date**: 2026-12-28
+
+## Problem statement
+
+The app needs Android home-screen widgets for (1) the current calendar month's net balance and (2) one user-selected budget per widget instance, shown as either a percentage bar or a semicircular fuel-gauge dial with tick marks and a needle/indicator. Budget widgets must be configurable before placement, support multiple independent instances, update automatically when app data changes, roll over at month/year boundaries without opening the app, stay offline-first, and turn red with alarm signs when spending exceeds the limit strictly (`spent > limit`).
+
+## Evidence collected from the repository
+
+- Single Flutter project with Android target only (`android/`; no `ios/` directory). CI uses Flutter `3.41.6` (`.github/workflows/flutter-check.yml`, `android-release-build.yml`); Dart SDK constraint is `^3.10.7`.
+- Android configuration: `applicationId`/namespace `com.takasu.cheapcheap`, `minSdk = 30`, AGP `8.11.1`, Kotlin `2.2.20`, Java 17. There is no Compose setup or Jetpack Glance usage in the app module.
+- `MainActivity` is a plain `FlutterActivity`. The manifest already declares `INTERNET`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, and `SCHEDULE_EXACT_ALARM`.
+- Local data lives in `SharedPreferences` through `StorageService`; models are JSON-compatible (`Expense`, `Budget`, `Settings`). `AppState` owns all mutations and calls `_persist()` plus `notifyListeners()`.
+- Existing derived logic:
+  - Monthly statistics totals are computed in `monthly_stats_screen.dart` (`_MonthlyTotals.fromAllocations`: ignore refunded allocations, income sum minus expense sum) from `AppState.expenseAllocationsForMonth`.
+  - Budget spending is computed in `AppState.calculateBudgetSpent` (monthly = current calendar month; annual = current calendar year; exclude refunded and income allocations; filter by selected categories, or all categories when empty).
+  - Payment splits have 2–24 installments (`Expense.allocations()`); recurring metadata is stored on expenses but allocations are not expanded into recurring entries by the current app.
+- There is no Flutter/Dart SDK installed on the development VM, so `flutter analyze` and `flutter test` run in GitHub Actions as the quality gate.
+- Existing tests are widget tests under `test/ui/` and `test/widget_test.dart`; `flutter_test` is the only test dependency.
+
+## External research: `home_widget` and Android home-screen widgets
+
+- `home_widget` latest stable is `0.11.0` (published 2026-12-14, BSD-3-Clause), requiring Dart `>=3.10.0` and Flutter `>=3.38.1` — compatible with this project's SDK and CI Flutter version.
+- Since `0.9.1`, `home_widget` supports configurable Android widgets: a dedicated `FlutterActivity` with a second Dart entry point (`configureMain`), `HomeWidget.initiallyLaunchedFromHomeWidgetConfigure()`, per-widget keys, and `HomeWidget.finishHomeWidgetConfigure()`. The plugin sets the configuration activity result to `RESULT_CANCELED` until `finishHomeWidgetConfigure()` is called, so cancelling/back leaves the widget unplaced.
+- `HomeWidget.scheduleWidgetUpdates` schedules `AlarmManager` broadcasts for exact future instants; it uses exact alarms only when the app holds `SCHEDULE_EXACT_ALARM` (already declared) and falls back to inexact alarms otherwise. It requires the plugin's non-exported `HomeWidgetScheduledUpdateReceiver` in the app manifest with `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` to survive reboot/updates. Times are absolute instants, so timezone/DST drift must be covered by another update trigger.
+- `HomeWidget.requestPinWidget` supports in-app pinning on API 26+ launchers and can store initial per-instance data via `androidPinnedDataKeyPrefix` + `androidPinnedData` for a pinned widget (the plugin's pinned receiver stores it under `<prefix><appWidgetId>`).
+- `HomeWidget.getInstalledWidgets()` returns installed instances with `androidWidgetId`, `androidClassName`, and label, allowing an in-app list of configured widgets.
+- `HomeWidget.launches` / `initialLaunch` decode widget tap URIs from `HomeWidgetLaunchIntent` intents (`es.antonborri.home_widget.action.LAUNCH`).
+- For Android XML widgets, `HomeWidgetProvider` exposes the plugin's `HomeWidgetPreferences` to `onUpdate`; `HomeWidget.saveWidgetData` stores strings/primitives there.
+- `home_widget` 0.11.0 brings Jetpack Glance 1.2.0, WorkManager, and coroutines transitively (minSdk 23, below the project's minSdk 30), but XML `RemoteViews` widgets remain supported and do not require enabling Compose in the app module.
+- Android `RemoteViews` does not provide an arc/needle widget. Custom gauge rendering requires drawing a `Bitmap` with `Canvas` in Kotlin and setting it on an `ImageView` via `setImageViewBitmap`. Horizontal bars can use a `ProgressBar` or a similarly drawn bitmap. `minSdk 30` provides `java.time` (`YearMonth`, `Year`) for period selection.
+- Android widget chooser labels (`android:label` in `appwidget-provider`) must be Android string resources; Flutter ARB files are not compiled into Android resources. A small generator/parity test is needed so ARB remains the canonical source.
+
+## Decisions
+
+### D1 — Use `home_widget: ^0.11.0` as the platform bridge
+
+**Decision**: Add `home_widget: ^0.11.0` to `pubspec.yaml` and wrap calls behind an injectable `WidgetBridge` abstraction.
+
+**Rationale**: It is a maintained BSD-3 plugin whose API covers every platform interaction this feature needs (configurable activity flow, per-widget storage, provider broadcast updates, scheduled boundary updates with reboot re-arm, widget pinning with initial data, installed-widget discovery, launch URI decoding). The existing stack has no widget bridge; hand-rolling equivalent Kotlin/Flutter channels would duplicate subtle activity-result, alarm, and reboot logic. The plugin makes no network calls and works offline.
+
+**Alternatives considered**:
+- *Hand-written MethodChannel + Kotlin plugin*: rejected for maintenance and lifecycle risk (config activity result, pin callback receiver, alarm reboot handling, method-channel serialization).
+- *`home_widget_generator`/`home_widget_cli` + Jetpack Glance*: rejected because the app has no Compose setup and the custom semicircular gauge still needs custom drawing; codegen adds a build-time toolchain and generated native sources for limited benefit. The hand-written XML widget path is smaller and easier to test against existing Android conventions.
+- *Use `renderFlutterWidget` to snapshot a Flutter widget*: rejected because it requires a running Flutter engine/rendering pass for updates, complicates background/boundary rendering, and produces raster images that can bloat storage and blur on resize.
+
+### D2 — Native Android XML widgets with Canvas-drawn gauge
+
+**Decision**: Implement two `HomeWidgetProvider` subclasses in Kotlin with `RemoteViews` XML layouts:
+- `BalanceWidgetProvider` (`widget_balance.xml`) for the month balance widget.
+- `BudgetWidgetProvider` (`widget_budget.xml`, with compact/wide layout variants) for budget widgets.
+- The fuel gauge is drawn in Kotlin (`Canvas`): semicircular arc with tick marks, needle/indicator rotating from empty (0%) to full (100%), red coloring and a warning icon/text when over budget. The percentage bar uses a native horizontal progress indicator and the same red/warning treatment. All text, amounts, percentages, labels, and colors come from the precomputed snapshot; native code only selects the current period entry and draws it.
+
+**Rationale**: XML widgets render immediately without starting a Flutter engine and work when the app process is dead. A native Canvas bitmap gives exact control over the requested car-fuel-gauge look and stays lightweight. No Compose/Glance stack is introduced into the app module.
+
+**Alternatives considered**:
+- *Glance widget*: would introduce Compose compiler/plugin setup and still need `ImageProvider`/bitmap or custom drawable for the semicircular needle; more build surface for no functional gain.
+- *Native calculation in Kotlin*: rejected to preserve the single Dart domain layer and avoid drift from app totals (Constitution III).
+
+### D3 — Dart-computed period snapshot for offline rollover and a single domain layer
+
+**Decision**: Add a pure Dart domain helper for monthly net and budget spending/progress, used by both existing app logic and a `WidgetSnapshotBuilder`. On every relevant data/theme/locale change (debounced, fingerprinted), on app start and resume, the builder computes a compact `WidgetSnapshot` JSON containing precomputed, localized entries for:
+- balance for the current month plus the next 24 months (25 month entries);
+- each enabled monthly budget for the current month plus the next 24 months (25 entries);
+- each enabled annual budget for the current year plus the next 2 calendar years (3 year entries).
+
+The snapshot is saved as a single string key (`widget.snapshot.v1`) through `home_widget`. Native providers select the entry matching the device's current local date; if no entry exists (snapshot missing, schema incompatible, or horizon expired) they show a localized refresh/placeholder state. A `WidgetSnapshot` schema version guards future changes.
+
+**Rationale**: Only Dart computes money metrics, satisfying Constitution III and the tests requirement. Precomputed future periods let widgets advance across month and year boundaries while the app is closed, with no background Flutter engine, no duplicate Kotlin math, and no network. The 25-month horizon covers the app's 24-payment split range plus margin; regenerating on app open keeps it fresh. Typical snapshot size is small (tens of KB for normal budget counts).
+
+**Alternatives considered**:
+- *Native provider reads expenses/budgets from `FlutterSharedPreferences` and calculates*: rejected (duplicate financial domain layer, fragile dependency on `shared_preferences` internals).
+- *Store only the current period and schedule a Flutter background engine via WorkManager at midnight*: rejected (heavier, unreliable under doze/battery restrictions, extra plugin/test surface, violates offline-simplicity goal).
+- *Store raw allocations and let native sum*: rejected (still duplicates domain rules and increases native complexity).
+
+### D4 — Dedicated configuration activity plus in-app widget management
+
+**Decision**:
+- Add `WidgetConfigurationActivity : FlutterActivity` overriding `getDartEntrypointFunctionName()` to `configureMain`. It is registered as the `android:configure` activity of the Budget widget with `android:widgetFeatures="reconfigurable"`, so adding from the widget chooser opens configuration before placement and existing widgets can be reconfigured from the launcher.
+- `configureMain` is a `@pragma('vm:entry-point')` Dart entry point. It loads local `AppState` (without Supabase initialization), opens the shared `BudgetWidgetConfigForm`: choose an enabled budget (title + limit + period) and representation (percentage bar default, or fuel gauge). Save persists `widget.budget.config.<appWidgetId>` as JSON, triggers the provider update/schedule, and calls `HomeWidget.finishHomeWidgetConfigure()`. Cancel/back finishes without calling it, so Android keeps `RESULT_CANCELED` and does not place the widget. When no enabled budget exists, the form shows an empty state with a direct action to create/enable a budget (budgets screen) and a cancel path.
+- Add a Widgets section under Settings (`WidgetsScreen`) listing both widget types with add actions/instructions, and installed Budget widgets (via `HomeWidget.getInstalledWidgets`) with edit actions using the same form. If pinning is supported, the Month balance widget pins directly and the Budget widget opens the form first, then pins with `androidPinnedDataKeyPrefix = "widget.budget.config."` and the config JSON. If pinning is not supported, show launcher instructions (launcher placement opens the configuration activity).
+- The balance widget has no configuration and can be placed directly.
+
+**Rationale**: Matches the clarified requirement to configure before placement and edit later. Keeps one Flutter form and one config schema across launcher configuration, in-app edit, and in-app pinning.
+
+**Alternatives considered**:
+- *Point `android:configure` at `MainActivity` and handle everything in `main()`*: rejected; `main()` runs once per process and activity re-creation/re-entry is error-prone (documented warning in `home_widget` docs).
+- *No configuration activity; place with first enabled budget, edit only in app*: rejected because the clarified spec requires configuration before placement.
+
+### D5 — Update pipeline and boundary scheduling
+
+**Decision**:
+- Attach a `WidgetSyncService` to `AppState`'s listener in `main.dart`: on notifications, compare a fingerprint of widget-relevant data (expenses, budgets, `localeCode`, `currency`, `themeMode`, `themeIndex`) and, after a short debounce (~300 ms), rebuild/save the snapshot, broadcast updates for both providers, and re-arm boundary update schedules. Run an initial sync after startup and on app resume.
+- Each provider broadcasts via `HomeWidget.updateWidget(qualifiedAndroidName: ...)`. Native provider reads the snapshot and renders using the device's current date.
+- Schedule all upcoming boundary instants within the snapshot horizon (`HomeWidget.scheduleWidgetUpdates`) per provider: month starts for Balance and Budget providers, plus January 1 year starts for the Budget provider. Register `HomeWidgetScheduledUpdateReceiver` (with existing `RECEIVE_BOOT_COMPLETED`) so alarms survive reboot/update/permission change.
+- Set `android:updatePeriodMillis="1800000"` (30 minutes, the platform minimum) on both provider info XMLs as a fallback for timezone/DST drift and missed alarms.
+- Cancel/avoid scheduling when no widget instances exist is handled by the plugin's own pruning; no extra permission is added (`SCHEDULE_EXACT_ALARM` already exists; if not granted, plugin uses inexact alarms and the periodic fallback covers delivery delay).
+
+**Rationale**: Meets the 1-minute update outcome with immediate local broadcasts, survives process death/reboot, and updates at period boundaries without opening the app. The absolute-instant schedule limitation (timezone/DST) is covered by periodic refreshes and app-resume sync.
+
+**Alternatives considered**:
+- *Only update on app open*: rejected (fails automatic update and rollover requirements).
+- *WorkManager periodic work*: rejected (minimum 15-minute interval, extra dependency; cannot guarantee boundary refresh as directly as alarms).
+- *Use `USE_EXACT_ALARM`*: rejected; Google Play restricts it to alarm/calendar core apps.
+
+### D6 — Tap launches and routing
+
+**Decision**:
+- Native widgets set `PendingIntent`s via `HomeWidgetLaunchIntent.getActivity` targeting `MainActivity` with URIs `cheapcheap://widget/balance` and `cheapcheap://widget/budget?widgetId=<appWidgetId>`.
+- Add the `es.antonborri.home_widget.action.LAUNCH` intent filter to `MainActivity` (already `singleTop`); listen through `HomeWidget.launches` from app startup using a root navigator key. Balance launches open the monthly home view; budget launches resolve the widget configuration and open `BudgetStatsScreen` for the selected enabled budget when present, otherwise show the home view.
+
+**Rationale**: Uses the plugin's supported click detection; supports cold and warm launches; matches FR-019.
+
+**Alternatives considered**:
+- *Interactive widget buttons/background callbacks*: out of scope (read-only widgets; tapping opens app).
+- *Deep link via custom scheme only*: home_widget's action + URI combination handles cold/warm launch deduplication safely; an explicit `ACTION_LAUNCH` filter is required.
+
+### D7 — Localization, theme palette, and accessibility data
+
+**Decision**:
+- Add all new user-facing strings (widget names/descriptions, Widgets screen, config form, statuses, accessibility templates) to both `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`.
+- Extract the theme construction currently private in `CheapCheapApp` into a shared theme module; the snapshot carries semantic color palettes for light and dark themes (surface, onSurface, primary, onPrimary, error, onError, outline, warning). Native rendering chooses palette based on the app's `themeMode` (`light`/`dark`/`system` resolved against the device night mode).
+- Snapshot entries include localized display strings and a localized accessibility description built from ARB templates. Providers set the widget root `contentDescription` from the snapshot and suppress duplicate child accessibility focus.
+- Android widget chooser labels/descriptions are generated from ARB into `res/values/strings.xml` and `res/values-it/strings.xml` by a small Dart tool/parity test, keeping ARB as the source of truth.
+
+**Rationale**: Satisfies Constitution VI, localization, screen-reader, and light/dark contrast requirements without duplicating copy logic in Kotlin. The native fallback for a missing snapshot uses only neutral symbols/app name, no untranslated sentences.
+
+**Alternatives considered**:
+- *Keep widget strings in Android `strings.xml` only*: rejected; violates the ARB-only rule and splits localization sources.
+- *Let native provider format currency/percentages*: rejected; duplicate formatting rules and risk divergence from `intl` output.
+
+### D8 — Testing and validation strategy
+
+**Decision**:
+- Dart unit tests for the extracted finance helper and snapshot builder with injected clock: parity with app monthly net and budget spending, refunded/installment/all-categories/category-filter cases, enabled/disabled budgets, no-limit, exactly-100% vs over-budget, negative/zero balances, 25-month/3-year horizon coverage including December→January and year rollover, localization/currency/theme/accessibility text.
+- Flutter widget tests for `WidgetsScreen`, `BudgetWidgetConfigForm`, Settings entry, empty enabled-budget state, unavailable budget, pinning supported/unsupported, cancel behavior, localization, and semantics that use an injected fake `WidgetBridge` (no platform channels in tests).
+- ARB/Android resource parity test and existing localization checks.
+- Native widget rendering and Android configuration/pinning/reboot/alarm flows are validated by the manual emulator/device scenarios in `quickstart.md`; native code stays presentation-only and has no financial logic.
+
+**Rationale**: Financial calculations are the critical correctness surface and are fully covered by Dart tests; platform rendering is verified end-to-end where the Android launcher is required. Fits the CI setup (Flutter 3.41.6 runs `flutter analyze` and `flutter test`).
+
+**Alternatives considered**:
+- *Instrumented/Robolectric tests for RemoteViews*: possible but adds Android test infrastructure and does not improve financial correctness coverage; manual emulator checklist suffices for this feature's native surface. Can be added later if regressions appear.
+
+## Open questions
+
+None. All technical unknowns are resolved; no `NEEDS CLARIFICATION` items remain.
+
+## References
+
+- Feature specification: `specs/002-home-screen-widgets/spec.md`
+- `home_widget` package: https://pub.dev/packages/home_widget (0.11.0 changelog and docs)
+- `home_widget` configurable widgets guide: https://docs.page/ABausG/home_widget/features/configurable-widgets
+- `home_widget` update scheduling guide: https://docs.page/ABausG/home_widget/usage/update-widget
+- `home_widget` Android XML setup: https://docs.page/ABausG/home_widget/android-xml/setup
+- `home_widget` pin widget guide: https://docs.page/ABausG/home_widget/features/pin-widget
+- Existing app files: `lib/state/app_state.dart`, `lib/ui/monthly_stats_screen.dart`, `lib/ui/home_screen.dart`, `lib/models/expense.dart`, `lib/models/budget.dart`, `lib/utils/formatters.dart`, `android/app/src/main/AndroidManifest.xml`, `android/app/build.gradle.kts`, `.github/workflows/flutter-check.yml`

@@ -1,0 +1,92 @@
+# Quickstart: Validate Home Screen Widgets for Balance and Budget
+
+**Feature**: 002-home-screen-widgets
+**Date**: 2026-12-28
+
+This guide proves the feature end to end. The bridge contract lives in [contracts/home-widget-contract.md](./contracts/home-widget-contract.md) and the snapshot/configuration model in [data-model.md](./data-model.md).
+
+## Prerequisites
+
+- Flutter stable `3.41.6` (or compatible `>=3.38.1`) with Dart SDK `^3.10.7`.
+- Dependencies resolved: `flutter pub get` (adds `home_widget ^0.11.0`).
+- Android device or emulator with API 30+ (emulator with Google APIs launcher supports widget pinning; a launcher that supports home-screen widgets is required).
+- Do **not** need any account or network connection; test in airplane mode after setup where noted.
+
+> The development VM does not have the Flutter SDK installed. Run automated gates in GitHub Actions or on a machine with Flutter; the manual scenarios below define the expected device behavior.
+
+## Automated validation
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+```
+
+Expected outcome:
+- `flutter analyze` reports no issues.
+- All existing tests pass, including the new unit tests for the shared finance calculator and widget snapshot builder, widget tests for the Widgets screen and budget configuration form, and the ARB/Android widget label parity test.
+- No `NEEDS CLARIFICATION` or hardcoded user-facing strings in code; all new strings exist in both `app_en.arb` and `app_it.arb`.
+
+## Manual validation — Month balance widget
+
+1. Install a debug/release build on the emulator (`flutter run`).
+2. Record income and expenses in the current month (include one split/installment expense and one refunded expense), then open Monthly stats and note the current month's `Net` value.
+3. Long-press the home screen → Widgets → CheapCheap → add **Month balance**.
+4. Verify the widget shows the current month label and the same net amount as Monthly stats, formatted in the active currency/locale.
+5. Add/edit/delete an income and an expense in the app; return to the home screen and verify the widget updates within 60 seconds without manual refresh.
+6. Set a month with no transactions; verify it shows zero formatted amount, not blank.
+7. Create a month with expenses greater than income; verify the negative balance has a minus sign.
+8. Tap the widget; verify the app opens on the monthly home view.
+9. Put the app offline and sign out; verify the widget still shows correct values.
+
+## Manual validation — Budget widget (percentage bar)
+
+1. Enable a monthly budget with a limit and category filter (or all categories), with known spending. Also enable an annual budget with known spending.
+2. Long-press home screen → Widgets → CheapCheap → add **Budget**.
+3. Verify the configuration screen opens before placement. Confirm the enabled budgets list shows title, limit, and period; verify existing disabled budgets are not selectable.
+4. Select the monthly budget and **Percentage bar**, then Save.
+5. Verify the widget shows the budget title, spent, limit, percentage, and bar fill matching the Budgets screen (for example 120 of 300 → 40%).
+6. Add/edit/delete/refund a transaction affecting the budget, and edit the budget limit/category/period; verify the widget updates within 60 seconds.
+7. Raise spending above the limit (for example 330 of 300); verify the widget turns red, shows an alarm/warning sign and `Over budget`, the bar is capped full, and the percentage reads 110% (actual value >100%).
+8. Set spending exactly equal to the limit (100%); verify no red alarm state and no warning sign.
+9. Configure an annual budget widget; verify spending covers the current calendar year and matches the app.
+10. Configure a budget with limit 0; verify a no-limit state appears with no percentage or false alarm.
+11. Tap the widget; verify it opens the selected budget's stats screen.
+
+## Manual validation — Budget widget (fuel gauge)
+
+1. Add a second Budget widget; configure a different (or same) budget and choose **Fuel gauge**.
+2. Verify a semicircular dial with tick marks and a needle/indicator appears at the fraction corresponding to spending; numeric title, spent, limit, and percentage match the bar version for the same budget data.
+3. Verify 100% shows a full needle/indicator without alarm; exceeding the limit keeps the needle at full scale, turns the widget red, shows visible alarm signs, and displays the real percentage >100%.
+4. Change the widget representation between bar and gauge from the launcher reconfigure flow or the in-app Widgets screen; verify it updates without changing budget data.
+5. Restart the app and reboot the device; verify both widgets keep their own selected budget and representation.
+6. Remove one widget from the home screen; verify the other continues working and app transactions/budgets are unchanged.
+
+## Manual validation — Widgets screen, empty/error states, pinning
+
+1. Open app Settings → Widgets.
+2. Verify both widget types are described and add actions/instructions are visible.
+3. Verify installed Budget widgets are listed; edit one and confirm only that widget changes.
+4. In the launcher config flow, press Back/Cancel; verify no widget is placed on a new placement and existing config is unchanged on reconfigure.
+5. Disable or delete the budget used by a placed widget; verify the widget shows an unavailable/inactive state without stale figures; choose another enabled budget via edit/reconfigure and verify recovery.
+6. Disable all budgets and start adding a Budget widget; verify the empty state explains a budget is needed and offers a direct path to create/enable one; cancel placement and confirm no widget is placed.
+7. If the launcher supports pinning, use the in-app Add action; verify the configuration choices are requested before placement and the widget appears with the chosen budget/style. If pinning is unsupported, verify the screen shows instructions instead of failing.
+8. Fresh installation: add a widget from the launcher before opening the app; verify a neutral placeholder (no invented numbers), then open the app and verify it updates.
+9. Toggle device dark/light mode and app theme/language/currency between English and Italian; verify widget text, amounts, and palette update and remain legible.
+
+## Manual validation — period rollover, accessibility, offline
+
+1. Set emulator date to the last minutes of a month (for example Dec 31 23:58) with existing transactions; wait past midnight without opening the app (or use adb/device time change and allow the scheduled/periodic update). Verify the balance widget shows the new month (zero if empty), monthly budget spending resets, annual budget resets on January 1, and labels/percentages are correct.
+2. Reopen the app after changing device timezone or clock; verify widgets resync and remain correct.
+3. Enable TalkBack; focus both widgets and verify the month/budget title, amounts, percentage, over-budget/unavailable/no-limit status are announced from the snapshot accessibility text.
+4. Resize the widgets (if launcher supports) and use a long budget title / large amounts; verify titles ellipsize but percentages, spent/limit, and over-budget status remain readable and no essential value is clipped.
+5. Toggle airplane mode and sign out; repeat a balance update in app and verify widgets still refresh and show correct local data.
+6. Inspect logs and the network: verify no financial amounts or tokens are logged and widgets perform no network calls.
+
+## References
+
+- Behavior requirements: [spec.md](./spec.md) (FR-001 to FR-029, SC-001 to SC-011)
+- Design decisions and dependency research: [research.md](./research.md)
+- Implementation plan and source layout: [plan.md](./plan.md)
+- Native/Flutter contract: [contracts/home-widget-contract.md](./contracts/home-widget-contract.md)
+- Data schema: [data-model.md](./data-model.md)
