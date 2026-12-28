@@ -8,6 +8,13 @@
 
 **Input**: User description (translated from Italian): "Possibility to add widgets to the smartphone home screen, starting with one that allows seeing the month's balance and one that allows seeing a budget with the choice of which budget to use. The widget that will show the budget — one single budget chosen by the user, but there may be multiple different widgets — can be represented either as a bar that fills in percentage or as a gauge similar to a car's fuel gauge, which fills as the end of the budget is approached, turning red with alarm signs when the budget is exceeded."
 
+## Clarifications
+
+### Session 2026-12-28
+
+- Q: When adding a Budget widget from the phone's widget chooser, when should the user choose its budget and visual representation? → A: Configure budget and representation when placing the widget from the widget chooser; editable later in the app's Widgets section.
+- Q: How should the fuel-gauge budget representation look so acceptance checks match the intended style? → A: Semicircular dial with tick marks and a needle/indicator sweeping from empty to full.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Current-month balance on the home screen (Priority: P1)
@@ -44,12 +51,13 @@ A user wants to keep a specific budget visible on the home screen. They add a Bu
 3. **Given** spending exceeds the budget limit (for example, 330 of 300), **When** the widget displays, **Then** it switches to a red warning style with one or more visible alarm signs, shows the real percentage greater than 100% (for example, 110%), indicates that the budget is exceeded, and keeps the graphical bar capped at full instead of overflowing.
 4. **Given** spending equals the budget limit exactly (100%), **When** the widget displays, **Then** the bar is full and shows 100% without the red over-budget alarm state.
 5. **Given** the selected budget is annual rather than monthly, **When** the widget displays, **Then** its spending and percentage cover the current calendar year; for a monthly budget they cover the current calendar month, consistent with the app.
+6. **Given** the user adds a Budget widget from the device's widget chooser, **When** the widget is being placed, **Then** a configuration step lets the user choose an enabled budget and a visual representation before the widget appears; if the user cancels that step, no widget is placed.
 
 ---
 
 ### User Story 3 - Fuel-gauge budget representation (Priority: P2)
 
-A user prefers a more visual, automotive-style budget display. When configuring a Budget widget, they choose the fuel-gauge representation instead of the percentage bar. The gauge fills up as the budget is consumed and reaches full when the budget ends; if the budget is exceeded, the gauge turns red and shows alarm signs.
+A user prefers a more visual, automotive-style budget display. When configuring a Budget widget, they choose the fuel-gauge representation instead of the percentage bar. The representation is a semicircular dial with tick marks and a needle/indicator that sweeps from empty to full as the budget is consumed and reaches full when the budget ends; if the budget is exceeded, the gauge turns red and shows alarm signs.
 
 **Why this priority**: The user explicitly asked for two possible budget representations; the fuel-gauge style adds the second requested visual without changing how budgets are calculated or selected.
 
@@ -57,9 +65,9 @@ A user prefers a more visual, automotive-style budget display. When configuring 
 
 **Acceptance Scenarios**:
 
-1. **Given** a budget is at 40% usage, **When** the user configures its Budget widget with the fuel-gauge representation, **Then** the widget shows a fuel-gauge-style indicator advanced to approximately 40% of its scale, together with the budget title, spent amount, limit, and numeric percentage.
-2. **Given** the fuel-gauge widget reaches the budget limit exactly, **When** the widget displays, **Then** the gauge is full at 100% without the over-budget alarm state.
-3. **Given** spending exceeds the budget limit, **When** the fuel-gauge widget displays, **Then** the indicator stays at full, the widget turns red with visible alarm signs, and the numeric percentage and exceeded-limit indication show the real value above 100%.
+1. **Given** a budget is at 40% usage, **When** the user configures its Budget widget with the fuel-gauge representation, **Then** the widget shows a semicircular dial with tick marks and a needle/indicator advanced to approximately 40% of its scale, together with the budget title, spent amount, limit, and numeric percentage.
+2. **Given** the fuel-gauge widget reaches the budget limit exactly, **When** the widget displays, **Then** the needle/indicator is at full scale (100%) without the over-budget alarm state.
+3. **Given** spending exceeds the budget limit, **When** the fuel-gauge widget displays, **Then** the needle/indicator stays at full scale, the widget turns red with visible alarm signs, and the numeric percentage and exceeded-limit indication show the real value above 100%.
 4. **Given** the same budget data is shown once as a percentage bar and once as a fuel gauge, **When** the user compares them, **Then** both show the same title, spent amount, limit, percentage, and over-budget status; only the visual representation differs.
 5. **Given** an existing Budget widget, **When** the user changes its representation between percentage bar and fuel gauge, **Then** the widget updates to the new representation without requiring the budget or transactions to change.
 
@@ -114,6 +122,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - Over-budget amounts greater than 100%: the graphic indicator stays inside its full boundary while numeric text communicates the actual percentage and that the budget is exceeded.
 - A budget with a zero limit or no limit set: no percentage can be computed; the widget shows an unconfigured/no-limit state and never shows a false over-budget alarm.
 - Selected budget disabled or deleted after placement: widget shows an unavailable/inactive state and offers recovery; it never shows stale progress as if current.
+- Cancelling the configuration step while placing a Budget widget: no widget is placed and no configuration is stored.
 - Two or more Budget widgets referencing the same budget: all update together from the same data.
 - Long budget titles, very large currency amounts, small widget sizes, and large system font/text scaling: essential information (title, percentage, over-budget status) stays readable; non-essential text may be abbreviated or truncated.
 - Device restart, app killed, or no network: widgets retain the last saved values and resume automatic updates without user intervention.
@@ -129,12 +138,12 @@ A user can find widget setup and management inside the app rather than rememberi
 - **FR-003**: Widget balance and budget calculations MUST follow the app's rules for allocating split payments and installments to periods, expanding recurring entries, and excluding refunded expenses from spending.
 - **FR-004**: The Month balance widget MUST show the month the balance refers to, format the amount using the app's active currency and locale, show zero for months with no transactions, and clearly show a negative sign when the balance is negative.
 - **FR-005**: Users MUST be able to place one or more Budget widgets on the home screen, with each Budget widget representing exactly one budget and one visual representation chosen by the user.
-- **FR-006**: When configuring a Budget widget, the user MUST be able to choose from the app's enabled budgets, with at least the budget title and limit visible to distinguish them. If no enabled budget exists, the configuration MUST show an explanatory empty state with a direct path to create or enable a budget.
+- **FR-006**: When the user adds a Budget widget from the device's widget chooser, a configuration step MUST open before the widget is placed, allowing the user to choose one of the app's enabled budgets (with at least the budget title and limit visible to distinguish them) and one visual representation (percentage bar or fuel gauge), with the percentage bar selected unless changed. Cancelling this step MUST NOT place a widget. The chosen budget and representation MUST remain editable later from the app's Widgets section. If no enabled budget exists, the configuration MUST show an explanatory empty state with a direct path to create or enable a budget.
 - **FR-007**: Each Budget widget MUST show the budget title, amount spent, budget limit, percentage used, and a visual progress representation.
 - **FR-008**: Budget widget spending MUST match the app's budget progress for the selected budget, following the budget's period (current calendar month for monthly budgets, current calendar year for annual budgets), its selected categories (or all expense categories when none are selected), and excluding income and refunded expenses.
-- **FR-009**: For each Budget widget, the user MUST be able to choose between two visual representations: a horizontal percentage bar that fills proportionally from 0% to 100%, and a fuel-gauge-style indicator whose fill or needle advances from empty at 0% to full at 100%. The percentage bar MUST be the default representation when the user does not choose otherwise.
+- **FR-009**: For each Budget widget, the user MUST be able to choose between two visual representations: a horizontal percentage bar that fills proportionally from 0% to 100%, and a fuel-gauge-style semicircular dial with tick marks and a needle/indicator that sweeps from empty at 0% to full at 100%. The percentage bar MUST be the default representation when the user does not choose otherwise.
 - **FR-010**: Both budget representations MUST display the numeric percentage used alongside the graphical progress.
-- **FR-011**: When spending exceeds the budget limit, both budget representations MUST switch to an over-budget state with red warning styling, one or more visible alarm/warning signs, and an indication that the budget is exceeded, showing the real percentage above 100%. The graphical fill MUST stay within its full boundary while the numeric information reflects the actual overage.
+- **FR-011**: When spending exceeds the budget limit, both budget representations MUST switch to an over-budget state with red warning styling, one or more visible alarm/warning signs, and an indication that the budget is exceeded, showing the real percentage above 100%. The graphical fill or dial indicator MUST stay within its full boundary while the numeric information reflects the actual overage.
 - **FR-012**: When spending equals the budget limit exactly (100%), the widget MUST show a full progress indicator and 100% without the over-budget alarm state. The over-budget state applies only when spending is strictly greater than the limit.
 - **FR-013**: When a budget has a zero limit or no limit set, the widget MUST show an unconfigured/no-limit state, without invalid percentages or a false over-budget alarm.
 - **FR-014**: Over-budget status MUST NOT be communicated by color alone; it MUST include a visible alarm symbol or text and be exposed to assistive technologies.
@@ -159,7 +168,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - **Month balance**: A derived value for the current calendar month equal to total income minus total expenses, calculated with the app's allocation and refund rules. Not user-edited.
 - **Budget**: An existing user-defined limit with a title, amount, period (monthly or annual), category selection, and enabled state. A Budget widget references exactly one enabled budget.
 - **Budget progress**: A derived view of a budget for its active period, consisting of the spent amount, the limit, the percentage used, and whether the budget is exceeded or has no limit set.
-- **Widget configuration**: The local settings for a widget instance: widget type (Month balance or Budget); for Budget widgets, the referenced budget and selected representation (percentage bar or fuel gauge). Each Budget widget configuration references exactly one budget, while several configurations may reference the same budget.
+- **Widget configuration**: The local settings for a widget instance: widget type (Month balance or Budget); for Budget widgets, the referenced budget and selected representation (percentage bar or semicircular fuel-gauge dial with needle/indicator). Each Budget widget configuration references exactly one budget, while several configurations may reference the same budget.
 
 ## Success Criteria *(mandatory)*
 
@@ -184,6 +193,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - Widgets read the app's local data and work offline; they do not require an account or network connection. Cloud-synced changes appear in widgets only after the normal app sync stores them locally.
 - Only the app's enabled budgets are offered for selection in a Budget widget; a disabled budget is treated as unavailable. Both monthly and annual budgets are supported, with progress following the app's existing period rules.
 - Multiple Budget widget instances may be added, each independently configured with one budget and one representation; the same budget may be shown on more than one widget. The Month balance widget requires no configuration.
+- Adding a Budget widget opens a configuration step before placement; cancelling it does not place a widget. Placed Budget widgets can be reconfigured later from the app's Widgets section.
 - The percentage bar is the default representation when the user does not explicitly choose the fuel gauge.
 - A budget counts as over budget only when spending is strictly greater than its limit; spending equal to the limit is exactly 100% and not in alarm.
 - A zero or unset budget limit means no progress or percentage can be shown; the widget presents a no-limit state instead.
