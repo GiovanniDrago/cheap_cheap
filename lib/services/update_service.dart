@@ -13,7 +13,20 @@ class UpdateService {
   static const String _repo = AppConfig.githubRepo;
   static const String _lastCheckKey = 'last_update_check';
 
+  /// F-Droid's package name and the basic client both start with this prefix.
+  static const String _fdroidInstallerPrefix = 'org.fdroid.';
+
   static String? _cachedVersion;
+
+  static String get fdroidListingUrl =>
+      'https://f-droid.org/packages/${AppConfig.packageName}/';
+
+  /// Detects the distribution channel at runtime so the same reproducible APK
+  /// can be published on GitHub and F-Droid without separate build flavors.
+  static bool isFdroidInstaller(String? installerStore) {
+    final store = installerStore?.toLowerCase() ?? '';
+    return store.startsWith(_fdroidInstallerPrefix);
+  }
 
   static Future<String> _getCurrentVersion() async {
     if (_cachedVersion != null) return _cachedVersion!;
@@ -26,6 +39,14 @@ class UpdateService {
   static Future<String> get currentVersion async => _getCurrentVersion();
 
   static Future<void> check(BuildContext context, {bool silent = true}) async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    if (isFdroidInstaller(packageInfo.installerStore)) {
+      if (!silent && context.mounted) {
+        await _openFdroidListing(context);
+      }
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final lastCheck = prefs.getString(_lastCheckKey);
     final today = DateTime.now().toIso8601String().substring(0, 10);
@@ -54,6 +75,17 @@ class UpdateService {
       }
     } else if (!silent && context.mounted) {
       _showSnack(context, AppLocalizations.of(context)!.noUpdates);
+    }
+  }
+
+  static Future<void> _openFdroidListing(BuildContext context) async {
+    final uri = Uri.parse(fdroidListingUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      return;
+    }
+    if (context.mounted) {
+      _showSnack(context, AppLocalizations.of(context)!.updateError);
     }
   }
 

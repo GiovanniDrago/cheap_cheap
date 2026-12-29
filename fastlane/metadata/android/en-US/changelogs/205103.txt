@@ -1,0 +1,3 @@
+- Bundle Space Grotesk font for offline use and F-Droid compliance.
+- Show F-Droid listing for update checks when installed from F-Droid; keep GitHub update checks for GitHub builds.
+- Add Flutter git submodule for reproducible F-Droid builds.

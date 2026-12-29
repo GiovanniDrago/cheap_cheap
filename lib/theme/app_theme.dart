@@ -1,7 +1,6 @@
 import 'package:cheapcheap/models/widget_models.dart';
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Shared theme construction for the app, the widget configuration activity
 /// and the widget snapshot palette.
@@ -35,8 +34,7 @@ final class AppTheme {
     }
   }
 
-  /// Builds only the semantic widget palette without constructing a text
-  /// theme (so snapshot generation does not touch Google Fonts).
+  /// Builds only the semantic widget palette without constructing a text theme.
   static WidgetPalette palette({
     required int themeIndex,
     required Brightness brightness,
@@ -86,7 +84,10 @@ final class AppTheme {
     required FlexScheme scheme,
     required Brightness brightness,
   }) {
-    final textTheme = GoogleFonts.spaceGroteskTextTheme();
+    final textTheme = ThemeData(
+      brightness: brightness,
+      useMaterial3: true,
+    ).textTheme.apply(fontFamily: 'SpaceGrotesk');
     if (brightness == Brightness.dark) {
       return FlexThemeData.dark(
         scheme: scheme,
