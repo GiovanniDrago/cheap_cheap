@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:cheapcheap/config.dart';
 import 'package:cheapcheap/data/defaults.dart';
+import 'package:cheapcheap/domain/finance_calculator.dart';
 import 'package:cheapcheap/models/budget.dart';
 import 'package:cheapcheap/models/category.dart';
 import 'package:cheapcheap/models/expense.dart';
@@ -22,7 +23,7 @@ enum SyncStatus { idle, syncing, synced, error }
 
 class AppState extends ChangeNotifier {
   AppState._(this._storage, {SupabaseService? supabaseService})
-      : _supabaseService = supabaseService;
+    : _supabaseService = supabaseService;
 
   final StorageService _storage;
   final SupabaseService? _supabaseService;
@@ -141,7 +142,10 @@ class AppState extends ChangeNotifier {
     await _storage.writeJson(AppConfig.keyProfile, profile.toJson());
     await _storage.writeJson(AppConfig.keySettings, settings.toJson());
     await _storage.writeJson(AppConfig.keyQuestProgress, questCompletions);
-    await _storage.writeJson(AppConfig.keyDailyExpenseCounts, dailyExpenseCounts);
+    await _storage.writeJson(
+      AppConfig.keyDailyExpenseCounts,
+      dailyExpenseCounts,
+    );
     await _storage.writeJson(AppConfig.keyDailyQuestCounts, dailyQuestCounts);
   }
 
@@ -326,70 +330,15 @@ class AppState extends ChangeNotifier {
   }
 
   double calculateBudgetSpent(Budget budget) {
-    if (budget.period == BudgetPeriod.monthly) {
-      final now = DateTime.now();
-      final month = DateTime(now.year, now.month, 1);
-      final allocations = expenseAllocationsForMonth(month)
-          .where((a) => !a.expense.isRefunded)
-          .where((a) => !a.expense.isIncome);
-      return _sumAllocations(allocations, budget.categoryIds);
-    } else {
-      final now = DateTime.now();
-      var total = 0.0;
-      for (var m = 1; m <= 12; m++) {
-        final month = DateTime(now.year, m, 1);
-        final allocations = expenseAllocationsForMonth(month)
-            .where((a) => !a.expense.isRefunded)
-            .where((a) => !a.expense.isIncome);
-        total += _sumAllocations(allocations, budget.categoryIds);
-      }
-      return total;
-    }
+    return FinanceCalculator.budgetSpent(expenses, budget, DateTime.now());
   }
 
   List<ExpenseAllocation> budgetAllocations(Budget budget) {
-    if (budget.period == BudgetPeriod.monthly) {
-      final now = DateTime.now();
-      final month = DateTime(now.year, now.month, 1);
-      final allocations = expenseAllocationsForMonth(month)
-          .where((a) => !a.expense.isRefunded)
-          .where((a) => !a.expense.isIncome);
-      return _filterAllocations(allocations, budget.categoryIds).toList();
-    } else {
-      final now = DateTime.now();
-      final List<ExpenseAllocation> result = [];
-      for (var m = 1; m <= 12; m++) {
-        final month = DateTime(now.year, m, 1);
-        final allocations = expenseAllocationsForMonth(month)
-            .where((a) => !a.expense.isRefunded)
-            .where((a) => !a.expense.isIncome);
-        result.addAll(_filterAllocations(allocations, budget.categoryIds));
-      }
-      return result;
-    }
-  }
-
-  Iterable<ExpenseAllocation> _filterAllocations(
-    Iterable<ExpenseAllocation> allocations,
-    List<String> categoryIds,
-  ) {
-    if (categoryIds.isEmpty) {
-      return allocations;
-    }
-    return allocations
-        .where((a) => categoryIds.contains(a.expense.categoryId));
-  }
-
-  double _sumAllocations(
-    Iterable<ExpenseAllocation> allocations,
-    List<String> categoryIds,
-  ) {
-    if (categoryIds.isEmpty) {
-      return allocations.fold(0, (sum, a) => sum + a.amount);
-    }
-    return allocations
-        .where((a) => categoryIds.contains(a.expense.categoryId))
-        .fold(0, (sum, a) => sum + a.amount);
+    return FinanceCalculator.budgetAllocations(
+      expenses,
+      budget,
+      DateTime.now(),
+    );
   }
 
   Future<NotificationScheduleStatus?> addExpense(Expense expense) async {
@@ -441,15 +390,7 @@ class AppState extends ChangeNotifier {
   }
 
   List<ExpenseAllocation> expenseAllocationsForMonth(DateTime month) {
-    return expenses
-        .expand((expense) => expense.allocations())
-        .where(
-          (allocation) =>
-              allocation.date.year == month.year &&
-              allocation.date.month == month.month,
-        )
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    return FinanceCalculator.expenseAllocationsForMonth(expenses, month);
   }
 
   Future<NotificationScheduleStatus?> updateExpense(Expense expense) async {
@@ -602,8 +543,12 @@ class AppState extends ChangeNotifier {
 
   String exportStateJson() {
     return jsonEncode({
-      AppConfig.keyCategories: categories.map((category) => category.toJson()).toList(),
-      AppConfig.keyExpenses: expenses.map((expense) => expense.toJson()).toList(),
+      AppConfig.keyCategories: categories
+          .map((category) => category.toJson())
+          .toList(),
+      AppConfig.keyExpenses: expenses
+          .map((expense) => expense.toJson())
+          .toList(),
       AppConfig.keyProfile: profile.toJson(),
       AppConfig.keySettings: settings.toJson(),
     });
@@ -647,7 +592,9 @@ class AppState extends ChangeNotifier {
       expenses = (data[AppConfig.keyExpenses] as List)
           .map((item) => Expense.fromJson(Map<String, dynamic>.from(item)))
           .toList();
-      expenses.sort((a, b) => _expenseSortDate(b).compareTo(_expenseSortDate(a)));
+      expenses.sort(
+        (a, b) => _expenseSortDate(b).compareTo(_expenseSortDate(a)),
+      );
     }
     if (data[AppConfig.keyBudgets] is List) {
       budgets = (data[AppConfig.keyBudgets] as List)
@@ -655,12 +602,17 @@ class AppState extends ChangeNotifier {
           .toList();
     }
     if (data[AppConfig.keyProfile] is Map) {
-      profile = Profile.fromJson(Map<String, dynamic>.from(data[AppConfig.keyProfile]));
+      profile = Profile.fromJson(
+        Map<String, dynamic>.from(data[AppConfig.keyProfile]),
+      );
     }
     if (data[AppConfig.keyQuestProgress] is Map) {
       questCompletions = Map<String, List<String>>.fromEntries(
         (data[AppConfig.keyQuestProgress] as Map).entries.map(
-          (entry) => MapEntry(entry.key as String, List<String>.from(entry.value as List)),
+          (entry) => MapEntry(
+            entry.key as String,
+            List<String>.from(entry.value as List),
+          ),
         ),
       );
     }
@@ -697,7 +649,8 @@ class AppState extends ChangeNotifier {
       final appId = await service.getApplicationId();
       if (appId == null) {
         _syncStatus = SyncStatus.error;
-        _syncErrorMessage = 'Application not found on server. Contact the app developer.';
+        _syncErrorMessage =
+            'Application not found on server. Contact the app developer.';
         notifyListeners();
         return;
       }
@@ -729,7 +682,8 @@ class AppState extends ChangeNotifier {
       final appId = await service.getApplicationId();
       if (appId == null) {
         _syncStatus = SyncStatus.error;
-        _syncErrorMessage = 'Application not found on server. Contact the app developer.';
+        _syncErrorMessage =
+            'Application not found on server. Contact the app developer.';
         notifyListeners();
         return;
       }
@@ -809,7 +763,8 @@ class AppState extends ChangeNotifier {
     final appId = await service.getApplicationId();
     if (appId == null) {
       _syncStatus = SyncStatus.error;
-      _syncErrorMessage = 'Application not found on server. Contact the app developer.';
+      _syncErrorMessage =
+          'Application not found on server. Contact the app developer.';
       notifyListeners();
       return;
     }

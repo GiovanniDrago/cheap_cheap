@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from lib/l10n/app_*.arb by tool/sync_widget_strings.dart (English). Do not edit manually. -->
+<resources>
+    <string name="widget_month_balance_label">Month balance</string>
+    <string name="widget_budget_label">Budget</string>
+    <string name="widget_month_balance_description">Shows the current month\'s balance</string>
+    <string name="widget_budget_description">Shows spending against one selected budget</string>
+</resources>

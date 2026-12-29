@@ -31,12 +31,13 @@ Provider metadata rules:
 | Key | Value | Writer | Reader |
 |---|---|---|---|
 | `widget.snapshot.v1` | JSON `WidgetSnapshot` string | Flutter `WidgetSyncService` | Balance/Budget providers, config form, Widgets screen |
-| `widget.budget.config.<appWidgetId>` | JSON `BudgetWidgetConfiguration` string | Config form, in-app edit, pinning receiver | Budget provider, config form, Widgets screen |
+| `widget.budget.config.<appWidgetId>` | JSON `BudgetWidgetConfiguration` string | Config form, in-app edit, pending pin application | Budget provider, config form, Widgets screen |
+| `widget.budget.pendingConfig` | JSON `BudgetWidgetConfiguration` string (transient) | In-app pin action | Widgets screen on resume |
 
 Rules:
 - Keys are app-private; no financial data in logs or network.
 - `HomeWidget.saveWidgetData` writes are serialized (await each save before triggering provider update).
-- Pinned budget widgets use `androidPinnedDataKeyPrefix = "widget.budget.config."` and `androidPinnedData = jsonEncode(configuration)`.
+- Published `home_widget 0.11.0` does not expose pinned initial-data parameters. In-app pinning stores `widget.budget.pendingConfig` before `requestPinWidget`; when the app resumes after the launcher pin dialog, `WidgetsScreen` assigns that config to the newly installed unconfigured budget widget (or clears it if none appeared).
 - Removing a budget widget deletes its config key in `BudgetWidgetProvider.onDeleted`.
 
 ## 4. Snapshot and configuration parsing contract
@@ -93,7 +94,7 @@ Theme palette selection:
 - Settings screen adds a `Widgets` entry navigating to `WidgetsScreen`.
 - Screen displays:
   - Month balance widget card: explanation + Add action (calls pin if supported; otherwise shows launcher instructions).
-  - Budget widget card: explanation + Add action (opens config form; when saved and pin is supported, calls `requestPinWidget(BudgetWidgetProvider, prefix "widget.budget.config.", data config JSON)`; when pin is unsupported, shows launcher instructions instead).
+  - Budget widget card: explanation + Add action (opens config form; when saved and pin is supported, stores `widget.budget.pendingConfig` and calls `requestPinWidget(BudgetWidgetProvider)`, applying the pending config to the new unconfigured widget on the next resume; when pin is unsupported, shows launcher instructions instead).
   - Installed Budget widgets list (from `HomeWidget.getInstalledWidgets()` filtered by provider class): shows budget title/state and an Edit action opening the same config form with current values. Reconfiguration writes the config key, updates provider, refreshes list. Widgets whose budget is unavailable/not configured show matching status and can be edited.
 - All actions are no-ops-safe if the platform bridge is unavailable (tests use fake bridge); user sees localized messages.
 

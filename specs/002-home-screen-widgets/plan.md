@@ -68,7 +68,7 @@ specs/002-home-screen-widgets/
 
 ```text
 lib/
-├── main.dart                              # initial widget sync + launch listener; unchanged init order otherwise
+├── main.dart                              #  widget sync/launch init + @pragma('vm:entry-point') configureMain entrypoint
 ├── app.dart                               # root navigator key, shared theme builder, widget launch routing hook
 ├── config.dart                            # existing AppConfig; add widget snapshot/config key constants
 ├── domain/
@@ -83,7 +83,7 @@ lib/
 ├── theme/
 │   └── app_theme.dart                     # NEW extracted light/dark theme builder + palette extraction for widgets
 ├── widget/
-│   ├── widget_configure_main.dart         # NEW @pragma('vm:entry-point') configureMain + config app
+│   ├── widget_configure_main.dart         # NEW configuration app UI launched by configureMain in lib/main.dart
 │   └── widget_launch.dart                 # NEW URI decoding/routing for widget taps
 ├── ui/
 │   ├── settings_screen.dart               # add Widgets entry
@@ -135,7 +135,7 @@ Full trade-offs are recorded in [research.md](./research.md); the external inter
 1. **Bridge dependency**: Add `home_widget ^0.11.0` behind an injectable `WidgetBridge`; avoids hand-rolling ActivityResult, alarm, pin-callback, and reboot logic while staying offline and BSD-3.
 2. **Native widgets**: Use Kotlin `HomeWidgetProvider` + `RemoteViews` XML, not Glance/Compose or Flutter-rendered screenshots; draw the semicircular tick-mark/needle gauge to a `Bitmap` with Android `Canvas`.
 3. **Single Dart domain layer + precomputed snapshot**: Extract shared pure Dart finance helpers (monthly net, budget spending/progress) and reuse them in `AppState`, monthly stats, and `WidgetSnapshotBuilder`. Snapshot entries cover 25 months / 3 years with localized strings, clamped progress, over-budget flags, accessibility text, and light/dark palettes; native providers only pick entries by current local date and render.
-4. **Configuration**: Dedicated `WidgetConfigurationActivity` (`configureMain` entrypoint) opens a localized form when adding a Budget widget and on reconfigure; Save writes per-instance JSON config and calls `finishHomeWidgetConfigure()`, Cancel/back leaves `RESULT_CANCELED`. In-app Settings → Widgets lists installed budget widgets and edits them with the same form; pinning from the app uses `requestPinWidget` with pinned initial config data when supported, otherwise shows launcher instructions.
+4. **Configuration**: Dedicated `WidgetConfigurationActivity` (`configureMain` entrypoint) opens a localized form when adding a Budget widget and on reconfigure; Save writes per-instance JSON config and calls `finishHomeWidgetConfigure()`, Cancel/back leaves `RESULT_CANCELED`. In-app Settings → Widgets lists installed budget widgets and edits them with the same form; pinning from the app uses `requestPinWidget` plus a transient `widget.budget.pendingConfig` key applied to the new widget on resume (the published `home_widget 0.11.0` API lacks newer pinned-data parameters), otherwise shows launcher instructions.
 5. **Update pipeline**: `WidgetSyncService` listens to `AppState` with a relevant-field fingerprint and ~300 ms debounce, serializes snapshot writes, updates both providers, and schedules all upcoming month/year boundary instants via `scheduleWidgetUpdates`; manifest registers `HomeWidgetScheduledUpdateReceiver`; `updatePeriodMillis=1800000` provides a periodic fallback; initial sync runs on startup and resume.
 6. **Tap routing**: `home_widget` launch URIs `cheapcheap://widget/balance` and `cheapcheap://widget/budget?widgetId=<id>` with `MainActivity` `LAUNCH` intent filter; balance opens monthly home, budget opens `BudgetStatsScreen` when the referenced budget is enabled, otherwise home.
 7. **Theme/localization/accessibility**: Extract shared theme builder to produce light/dark palettes in snapshot; add all strings to both ARB files, generate Android widget chooser labels from ARB via `tool/sync_widget_strings.dart` and verify parity in tests; root widget `contentDescription` uses snapshot accessibility text; over-budget state includes warning icon/text, not color alone.
