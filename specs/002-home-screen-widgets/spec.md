@@ -22,6 +22,7 @@
 - Q: What should widget previews in the phone's widget chooser show? → A: Static representative previews with realistic sample values matching each widget's real layout, localized in English and Italian and adapted to light/dark themes; previews must not expose real user data.
 - Q: How should positive or negative month balance be emphasized in the balance widgets? → A: Positive: green + explicit "+" sign + upward directional icon; negative: red + explicit "−" sign + downward directional icon; zero neutral; accessible description announces positive/negative/zero, not color alone, with accessible contrast in light/dark appearance.
 - Q: What should the tiny quick-add widget show and how small should it be? → A: A 1×1 widget with one large centered "+" icon and no visible text, with a localized accessible description naming "Add expense"; tapping opens the Add expense form.
+- Q: Under what conditions does the black screen after tapping a widget occur? → A: Only when the app is opened by tapping a widget (Month balance, Month balance with "+", or tiny quick-add shortcut); launching normally from the app icon works.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -171,6 +172,7 @@ A user browsing the phone's widget chooser wants to see what each CheapCheap wid
 - Long budget titles, very large currency amounts, small widget sizes, and large system font/text scaling: essential information (title, percentage, over-budget status) stays readable; non-essential text may be abbreviated or truncated.
 - Resizing a widget to a larger or smaller supported size: content scales to use the available area while staying horizontally and vertically centered; the fuel-gauge semicircle and essential values remain fully visible inside the widget bounds without clipping.
 - Device restart, app killed, or no network: widgets retain the last saved values and resume automatic updates without user intervention.
+- Opening the app by tapping a widget while the app is closed or in the background: the app MUST reach the intended destination (monthly home view or Add expense form) and MUST NOT remain on a blank/black launch screen; launching from the app icon remains unaffected.
 - App language, currency, or theme changes: widget labels, formatting, and legibility adapt accordingly.
 - Screen reader active: month/budget title, amounts, percentage, and over-budget or unavailable state are announced.
 - Adding or configuring a widget fails to load local data: the app MUST NOT crash or stay on an indefinite black screen; the Budget configuration shows a localized error state with a close action and does not place the widget.
@@ -214,6 +216,7 @@ A user browsing the phone's widget chooser wants to see what each CheapCheap wid
 - **FR-033**: The app MUST provide a tiny quick-add widget sized for a 1×1 launcher cell that shows one large centered "+" icon and no visible text, exposes a localized accessibility description naming the "Add expense" action in English and Italian, and when tapped opens the existing "Add expense" form directly with the current month preselected.
 - **FR-034**: Every CheapCheap widget entry offered in the device's widget chooser MUST display a representative preview before placement, using realistic sample values that match the widget's real layout (including the "+" action on the quick-add balance variant and the Budget visual style), localized in English and Italian and adapted to light/dark appearance; previews MUST NOT expose real user financial data.
 - **FR-035**: Both Month balance widget variants MUST emphasize the balance sign: positive values use green styling, an explicit "+" sign, and an upward directional icon; negative values use red styling, an explicit "−" sign, and a downward directional icon; zero is neutral with no sign or direction icon. Emphasis MUST NOT rely on color alone, MUST use accessible contrast in light and dark appearance, and the accessibility description MUST announce whether the balance is positive, negative, or zero.
+- **FR-036**: Opening the app from any widget tap MUST navigate to the intended destination (monthly home view for Month balance or its "+" balance body, Add expense form for the quick-add "+" or tiny quick-add shortcut, and Budget stats where available) whether the app was closed or already backgrounded; the app MUST NOT remain on a blank/black screen during or after launch.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -244,6 +247,7 @@ A user browsing the phone's widget chooser wants to see what each CheapCheap wid
 - **SC-015**: In 100% of widget-chooser checks across all four CheapCheap widget entries, in English and Italian and in light/dark appearance, a representative preview is visible; 0% of previews are blank or display real user financial data.
 - **SC-016**: In 100% of positive/negative/zero balance cases, both Month balance widget variants show the correct color, explicit sign, direction icon (or neutral zero state), sufficient contrast in light/dark appearance, and an accessibility description announcing positive/negative/zero; 0% rely on color alone.
 - **SC-017**: In 100% of checks, the tiny quick-add widget renders as a 1×1 tile with one large centered "+" icon and no visible/clipped text, has accessible contrast in light and dark appearance, exposes the localized "Add expense"/"Aggiungi spesa" accessibility description, and opens the Add expense form on tap.
+- **SC-018**: In 100% of widget-tap launch checks from a closed or backgrounded app, the app displays the intended destination (monthly home view or Add expense form) without remaining on a blank/black screen.
 
 ## Assumptions
 
