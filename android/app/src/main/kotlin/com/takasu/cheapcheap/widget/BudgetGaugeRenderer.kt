@@ -59,7 +59,7 @@ object BudgetGaugeRenderer {
         val centerX = width / 2f
         val centerY = height * 0.94f
         val radius = min(width / 2f - 3f, height - 6f).coerceAtLeast(8f)
-        val strokeWidth = (height * 0.075f).coerceAtLeast(3f)
+        val arcStrokeWidth = (height * 0.075f).coerceAtLeast(3f)
         val arcRect = RectF(
             centerX - radius,
             centerY - radius,
@@ -70,7 +70,7 @@ object BudgetGaugeRenderer {
         val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
-            strokeWidth = strokeWidth
+            strokeWidth = arcStrokeWidth
             color = palette.outline
             alpha = 110
         }
@@ -79,7 +79,7 @@ object BudgetGaugeRenderer {
         val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
-            strokeWidth = (strokeWidth * 0.55f).coerceAtLeast(1.5f)
+            strokeWidth = (arcStrokeWidth * 0.55f).coerceAtLeast(1.5f)
             color = palette.onSurface
             alpha = 170
         }
@@ -100,7 +100,7 @@ object BudgetGaugeRenderer {
         val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
-            strokeWidth = strokeWidth
+            strokeWidth = arcStrokeWidth
             color = accent
         }
         canvas.drawArc(arcRect, 180f, 180f * clamped, false, valuePaint)
@@ -109,7 +109,7 @@ object BudgetGaugeRenderer {
         val needlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
-            strokeWidth = (strokeWidth * 0.8f).coerceAtLeast(2f)
+            strokeWidth = (arcStrokeWidth * 0.8f).coerceAtLeast(2f)
             color = accent
         }
         val needleEndX = centerX + cos(needleAngle).toFloat() * radius * 0.78f
