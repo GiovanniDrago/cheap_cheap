@@ -1196,6 +1196,346 @@ abstract class AppLocalizations {
   /// **'A confirmation email has been sent. Please check your inbox and confirm your email address, then sign in.'**
   String get confirmationSentMessage;
 
+  /// No description provided for @widgetMonthBalanceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance'**
+  String get widgetMonthBalanceName;
+
+  /// No description provided for @widgetMonthBalanceQuickAddName.
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance with +'**
+  String get widgetMonthBalanceQuickAddName;
+
+  /// No description provided for @widgetQuickAddName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense shortcut'**
+  String get widgetQuickAddName;
+
+  /// No description provided for @widgetBudgetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get widgetBudgetName;
+
+  /// No description provided for @widgetMonthBalanceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the current month\'s balance'**
+  String get widgetMonthBalanceDescription;
+
+  /// No description provided for @widgetMonthBalanceQuickAddDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the current month\'s balance with an add expense button'**
+  String get widgetMonthBalanceQuickAddDescription;
+
+  /// No description provided for @widgetQuickAddDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the Add expense form with one tap'**
+  String get widgetQuickAddDescription;
+
+  /// No description provided for @widgetBudgetDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows spending against one selected budget'**
+  String get widgetBudgetDescription;
+
+  /// No description provided for @widgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Widgets'**
+  String get widgets;
+
+  /// No description provided for @widgetsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add home screen widgets for your balance and budgets.'**
+  String get widgetsDescription;
+
+  /// No description provided for @widgetAddToHomeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to home screen'**
+  String get widgetAddToHomeScreen;
+
+  /// No description provided for @widgetAddMonthBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Add month balance widget'**
+  String get widgetAddMonthBalance;
+
+  /// No description provided for @widgetAddMonthBalanceQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add month balance with + widget'**
+  String get widgetAddMonthBalanceQuickAdd;
+
+  /// No description provided for @widgetAddQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense shortcut widget'**
+  String get widgetAddQuickAdd;
+
+  /// No description provided for @widgetAddBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add budget widget'**
+  String get widgetAddBudget;
+
+  /// No description provided for @widgetPinningUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This launcher does not support adding widgets from the app. Long-press an empty area of the home screen, choose Widgets, then CheapCheap.'**
+  String get widgetPinningUnsupported;
+
+  /// No description provided for @widgetInstalledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed widgets'**
+  String get widgetInstalledTitle;
+
+  /// No description provided for @widgetInstalledEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget widgets are placed on the home screen yet.'**
+  String get widgetInstalledEmpty;
+
+  /// No description provided for @widgetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit widget'**
+  String get widgetEdit;
+
+  /// No description provided for @widgetBudgetUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget unavailable'**
+  String get widgetBudgetUnavailable;
+
+  /// No description provided for @widgetBudgetUnavailableDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected budget was disabled or deleted. Edit the widget to choose another budget.'**
+  String get widgetBudgetUnavailableDescription;
+
+  /// No description provided for @widgetNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured'**
+  String get widgetNotConfigured;
+
+  /// No description provided for @widgetNotConfiguredDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the widget settings to choose a budget.'**
+  String get widgetNotConfiguredDescription;
+
+  /// No description provided for @widgetSelectBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Select budget'**
+  String get widgetSelectBudget;
+
+  /// No description provided for @widgetRepresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'Representation'**
+  String get widgetRepresentation;
+
+  /// No description provided for @widgetStyleBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage bar'**
+  String get widgetStyleBar;
+
+  /// No description provided for @widgetStyleGauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel gauge'**
+  String get widgetStyleGauge;
+
+  /// No description provided for @widgetConfigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure budget widget'**
+  String get widgetConfigTitle;
+
+  /// No description provided for @widgetEditConfigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit budget widget'**
+  String get widgetEditConfigTitle;
+
+  /// No description provided for @widgetConfigDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose one enabled budget and how to display it.'**
+  String get widgetConfigDescription;
+
+  /// No description provided for @widgetNoEnabledBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'No enabled budget is available. Create or enable a budget to use this widget.'**
+  String get widgetNoEnabledBudgets;
+
+  /// No description provided for @widgetGoToBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Open budgets'**
+  String get widgetGoToBudgets;
+
+  /// No description provided for @widgetRefreshNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Open CheapCheap to refresh this widget'**
+  String get widgetRefreshNeeded;
+
+  /// No description provided for @widgetNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit set'**
+  String get widgetNoLimit;
+
+  /// No description provided for @widgetOverBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget'**
+  String get widgetOverBudget;
+
+  /// No description provided for @widgetLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get widgetLimit;
+
+  /// No description provided for @widgetPeriodMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get widgetPeriodMonthly;
+
+  /// No description provided for @widgetPeriodAnnual.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual'**
+  String get widgetPeriodAnnual;
+
+  /// No description provided for @widgetPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get widgetPlaceholder;
+
+  /// No description provided for @widgetAddExpenseA11y.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get widgetAddExpenseA11y;
+
+  /// No description provided for @widgetPreviewSampleMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'December 2026'**
+  String get widgetPreviewSampleMonth;
+
+  /// No description provided for @widgetPreviewSamplePositiveAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'+€1,250.00'**
+  String get widgetPreviewSamplePositiveAmount;
+
+  /// No description provided for @widgetPreviewSampleBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get widgetPreviewSampleBudgetTitle;
+
+  /// No description provided for @widgetPreviewSampleBudgetSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent: €120.00'**
+  String get widgetPreviewSampleBudgetSpent;
+
+  /// No description provided for @widgetPreviewSampleBudgetLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit: €300.00'**
+  String get widgetPreviewSampleBudgetLimit;
+
+  /// No description provided for @widgetPreviewSampleBudgetPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'40%'**
+  String get widgetPreviewSampleBudgetPercent;
+
+  /// No description provided for @widgetSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the widget configuration. Please try again.'**
+  String get widgetSaveError;
+
+  /// No description provided for @widgetConfigLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the widget configuration. Please try again.'**
+  String get widgetConfigLoadError;
+
+  /// Accessibility label for the month balance widget
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance for {month}: {amount}'**
+  String widgetBalanceA11y(String month, String amount);
+
+  /// Accessibility label for a positive month balance widget
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance for {month}: positive, {amount}'**
+  String widgetBalancePositiveA11y(String month, String amount);
+
+  /// Accessibility label for a negative month balance widget
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance for {month}: negative, {amount}'**
+  String widgetBalanceNegativeA11y(String month, String amount);
+
+  /// Accessibility label for a zero month balance widget
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance for {month}: zero, {amount}'**
+  String widgetBalanceZeroA11y(String month, String amount);
+
+  /// Accessibility label for a budget widget
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: {spent} spent of {limit}, {percent} used'**
+  String widgetBudgetA11y(
+    String title,
+    String spent,
+    String limit,
+    String percent,
+  );
+
+  /// Accessibility label for an over-budget widget
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: over budget, {spent} spent of {limit}, {percent} used'**
+  String widgetBudgetOverA11y(
+    String title,
+    String spent,
+    String limit,
+    String percent,
+  );
+
+  /// Accessibility label for a budget widget without a limit
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: no spending limit set'**
+  String widgetBudgetNoLimitA11y(String title);
+
   /// No description provided for @trophies.
   ///
   /// In en, this message translates to:

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from lib/l10n/app_*.arb by tool/sync_widget_strings.dart (Italian). Do not edit manually. -->
+<resources>
+    <string name="widget_month_balance_label">Saldo del mese</string>
+    <string name="widget_month_balance_quick_add_label">Saldo del mese con +</string>
+    <string name="widget_quick_add_label">Scorciatoia aggiungi spesa</string>
+    <string name="widget_budget_label">Budget</string>
+    <string name="widget_month_balance_description">Mostra il saldo del mese corrente</string>
+    <string name="widget_month_balance_quick_add_description">Mostra il saldo del mese corrente con un pulsante per aggiungere una spesa</string>
+    <string name="widget_quick_add_description">Apre il modulo Aggiungi spesa con un tocco</string>
+    <string name="widget_budget_description">Mostra la spesa rispetto a un budget selezionato</string>
+    <string name="widget_add_expense_a11y">Aggiungi spesa</string>
+    <string name="widget_preview_sample_month">Dicembre 2026</string>
+    <string name="widget_preview_sample_positive_amount">+1.250,00 €</string>
+    <string name="widget_preview_sample_budget_title">Spesa</string>
+    <string name="widget_preview_sample_budget_spent">Spesi: 120,00 €</string>
+    <string name="widget_preview_sample_budget_limit">Limite: 300,00 €</string>
+    <string name="widget_preview_sample_budget_percent">40%</string>
+</resources>

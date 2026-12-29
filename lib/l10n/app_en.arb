@@ -182,6 +182,113 @@
   "syncing": "Syncing...",
   "confirmationSentTitle": "Confirm your email",
   "confirmationSentMessage": "A confirmation email has been sent. Please check your inbox and confirm your email address, then sign in.",
+  "widgetMonthBalanceName": "Month balance",
+  "widgetMonthBalanceQuickAddName": "Month balance with +",
+  "widgetQuickAddName": "Add expense shortcut",
+  "widgetBudgetName": "Budget",
+  "widgetMonthBalanceDescription": "Shows the current month's balance",
+  "widgetMonthBalanceQuickAddDescription": "Shows the current month's balance with an add expense button",
+  "widgetQuickAddDescription": "Opens the Add expense form with one tap",
+  "widgetBudgetDescription": "Shows spending against one selected budget",
+  "widgets": "Widgets",
+  "widgetsDescription": "Add home screen widgets for your balance and budgets.",
+  "widgetAddToHomeScreen": "Add to home screen",
+  "widgetAddMonthBalance": "Add month balance widget",
+  "widgetAddMonthBalanceQuickAdd": "Add month balance with + widget",
+  "widgetAddQuickAdd": "Add expense shortcut widget",
+  "widgetAddBudget": "Add budget widget",
+  "widgetPinningUnsupported": "This launcher does not support adding widgets from the app. Long-press an empty area of the home screen, choose Widgets, then CheapCheap.",
+  "widgetInstalledTitle": "Placed widgets",
+  "widgetInstalledEmpty": "No budget widgets are placed on the home screen yet.",
+  "widgetEdit": "Edit widget",
+  "widgetBudgetUnavailable": "Budget unavailable",
+  "widgetBudgetUnavailableDescription": "The selected budget was disabled or deleted. Edit the widget to choose another budget.",
+  "widgetNotConfigured": "Not configured",
+  "widgetNotConfiguredDescription": "Open the widget settings to choose a budget.",
+  "widgetSelectBudget": "Select budget",
+  "widgetRepresentation": "Representation",
+  "widgetStyleBar": "Percentage bar",
+  "widgetStyleGauge": "Fuel gauge",
+  "widgetConfigTitle": "Configure budget widget",
+  "widgetEditConfigTitle": "Edit budget widget",
+  "widgetConfigDescription": "Choose one enabled budget and how to display it.",
+  "widgetNoEnabledBudgets": "No enabled budget is available. Create or enable a budget to use this widget.",
+  "widgetGoToBudgets": "Open budgets",
+  "widgetRefreshNeeded": "Open CheapCheap to refresh this widget",
+  "widgetNoLimit": "No limit set",
+  "widgetOverBudget": "Over budget",
+  "widgetLimit": "Limit",
+  "widgetPeriodMonthly": "Monthly",
+  "widgetPeriodAnnual": "Annual",
+  "widgetPlaceholder": "—",
+  "widgetAddExpenseA11y": "Add expense",
+  "widgetPreviewSampleMonth": "December 2026",
+  "widgetPreviewSamplePositiveAmount": "+€1,250.00",
+  "widgetPreviewSampleBudgetTitle": "Groceries",
+  "widgetPreviewSampleBudgetSpent": "Spent: €120.00",
+  "widgetPreviewSampleBudgetLimit": "Limit: €300.00",
+  "widgetPreviewSampleBudgetPercent": "40%",
+  "widgetSaveError": "Could not save the widget configuration. Please try again.",
+  "widgetConfigLoadError": "Could not open the widget configuration. Please try again.",
+  "widgetBalanceA11y": "Month balance for {month}: {amount}",
+  "@widgetBalanceA11y": {
+    "description": "Accessibility label for the month balance widget",
+    "placeholders": {
+      "month": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "widgetBalancePositiveA11y": "Month balance for {month}: positive, {amount}",
+  "@widgetBalancePositiveA11y": {
+    "description": "Accessibility label for a positive month balance widget",
+    "placeholders": {
+      "month": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "widgetBalanceNegativeA11y": "Month balance for {month}: negative, {amount}",
+  "@widgetBalanceNegativeA11y": {
+    "description": "Accessibility label for a negative month balance widget",
+    "placeholders": {
+      "month": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "widgetBalanceZeroA11y": "Month balance for {month}: zero, {amount}",
+  "@widgetBalanceZeroA11y": {
+    "description": "Accessibility label for a zero month balance widget",
+    "placeholders": {
+      "month": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "widgetBudgetA11y": "{title}: {spent} spent of {limit}, {percent} used",
+  "@widgetBudgetA11y": {
+    "description": "Accessibility label for a budget widget",
+    "placeholders": {
+      "title": {"type": "String"},
+      "spent": {"type": "String"},
+      "limit": {"type": "String"},
+      "percent": {"type": "String"}
+    }
+  },
+  "widgetBudgetOverA11y": "{title}: over budget, {spent} spent of {limit}, {percent} used",
+  "@widgetBudgetOverA11y": {
+    "description": "Accessibility label for an over-budget widget",
+    "placeholders": {
+      "title": {"type": "String"},
+      "spent": {"type": "String"},
+      "limit": {"type": "String"},
+      "percent": {"type": "String"}
+    }
+  },
+  "widgetBudgetNoLimitA11y": "{title}: no spending limit set",
+  "@widgetBudgetNoLimitA11y": {
+    "description": "Accessibility label for a budget widget without a limit",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "trophies": "Trophies",
   "trophyTopExpenseCategoryCurrentMonth": "Top category this month",
   "trophyHighestExpenseCurrentMonth": "Highest expense this month",

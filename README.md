@@ -15,6 +15,7 @@ CheapCheap is a gamified personal finance tracker built with Flutter. It helps y
 - CSV import/export for backup and migration workflows
 - Reminder scheduling with local notifications for recurring finance habits
 - Profile progression with quests, experience points, and stat changes tied to spending
+- Android home-screen widgets for the current month's balance and configurable budgets (percentage bar or fuel-gauge representation with over-budget alerts), with independent multiple budget widgets and offline updates
 - App personalization through theme, theme mode, language, and currency settings
 
 ## Running the App

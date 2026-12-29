@@ -8,18 +8,58 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cheapcheap/state/app_state.dart';
 
+class MainShellController extends ChangeNotifier {
+  int _index = 0;
+
+  int get index => _index;
+
+  void select(int index) {
+    if (_index == index) return;
+    _index = index;
+    notifyListeners();
+  }
+}
+
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.controller});
+
+  final MainShellController? controller;
 
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> {
-  int _index = 0;
+  late final MainShellController _controller;
+  late final bool _ownsController;
   int _lastQuestTick = 0;
   bool _welcomeInProgress = false;
   bool _snackQueued = false;
+
+  int get _index => _controller.index;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsController = widget.controller == null;
+    _controller = widget.controller ?? MainShellController();
+    _controller.addListener(_handleControllerChanged);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_handleControllerChanged);
+    if (_ownsController) {
+      _controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _handleControllerChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +106,7 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(index: _index, children: screens),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() => _index = index),
+        onDestinationSelected: _controller.select,
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
@@ -119,7 +159,7 @@ class _MainShellState extends State<MainShell> {
     );
 
     if (!context.mounted) return;
-    setState(() => _index = 3);
+    _controller.select(3);
 
     if (!context.mounted) return;
     await showDialog<void>(

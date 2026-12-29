@@ -569,6 +569,210 @@ class AppLocalizationsIt extends AppLocalizations {
       'Una email di conferma è stata inviata. Controlla la tua casella di posta e conferma il tuo indirizzo email, poi accedi.';
 
   @override
+  String get widgetMonthBalanceName => 'Saldo del mese';
+
+  @override
+  String get widgetMonthBalanceQuickAddName => 'Saldo del mese con +';
+
+  @override
+  String get widgetQuickAddName => 'Scorciatoia aggiungi spesa';
+
+  @override
+  String get widgetBudgetName => 'Budget';
+
+  @override
+  String get widgetMonthBalanceDescription =>
+      'Mostra il saldo del mese corrente';
+
+  @override
+  String get widgetMonthBalanceQuickAddDescription =>
+      'Mostra il saldo del mese corrente con un pulsante per aggiungere una spesa';
+
+  @override
+  String get widgetQuickAddDescription =>
+      'Apre il modulo Aggiungi spesa con un tocco';
+
+  @override
+  String get widgetBudgetDescription =>
+      'Mostra la spesa rispetto a un budget selezionato';
+
+  @override
+  String get widgets => 'Widget';
+
+  @override
+  String get widgetsDescription =>
+      'Aggiungi widget per la schermata Home per saldo e budget.';
+
+  @override
+  String get widgetAddToHomeScreen => 'Aggiungi alla schermata Home';
+
+  @override
+  String get widgetAddMonthBalance => 'Aggiungi widget saldo mese';
+
+  @override
+  String get widgetAddMonthBalanceQuickAdd =>
+      'Aggiungi widget saldo mese con +';
+
+  @override
+  String get widgetAddQuickAdd => 'Aggiungi scorciatoia aggiungi spesa';
+
+  @override
+  String get widgetAddBudget => 'Aggiungi widget budget';
+
+  @override
+  String get widgetPinningUnsupported =>
+      'Questo launcher non supporta l\'aggiunta di widget dall\'app. Tieni premuto uno spazio vuoto della schermata Home, scegli Widget, poi CheapCheap.';
+
+  @override
+  String get widgetInstalledTitle => 'Widget aggiunti';
+
+  @override
+  String get widgetInstalledEmpty =>
+      'Nessun widget budget è ancora aggiunto alla schermata Home.';
+
+  @override
+  String get widgetEdit => 'Modifica widget';
+
+  @override
+  String get widgetBudgetUnavailable => 'Budget non disponibile';
+
+  @override
+  String get widgetBudgetUnavailableDescription =>
+      'Il budget selezionato è stato disabilitato o eliminato. Modifica il widget per scegliere un altro budget.';
+
+  @override
+  String get widgetNotConfigured => 'Non configurato';
+
+  @override
+  String get widgetNotConfiguredDescription =>
+      'Apri le impostazioni del widget per scegliere un budget.';
+
+  @override
+  String get widgetSelectBudget => 'Seleziona budget';
+
+  @override
+  String get widgetRepresentation => 'Rappresentazione';
+
+  @override
+  String get widgetStyleBar => 'Barra percentuale';
+
+  @override
+  String get widgetStyleGauge => 'Indicatore carburante';
+
+  @override
+  String get widgetConfigTitle => 'Configura widget budget';
+
+  @override
+  String get widgetEditConfigTitle => 'Modifica widget budget';
+
+  @override
+  String get widgetConfigDescription =>
+      'Scegli un budget abilitato e come visualizzarlo.';
+
+  @override
+  String get widgetNoEnabledBudgets =>
+      'Nessun budget abilitato disponibile. Crea o abilita un budget per usare questo widget.';
+
+  @override
+  String get widgetGoToBudgets => 'Apri budget';
+
+  @override
+  String get widgetRefreshNeeded =>
+      'Apri CheapCheap per aggiornare questo widget';
+
+  @override
+  String get widgetNoLimit => 'Nessun limite impostato';
+
+  @override
+  String get widgetOverBudget => 'Budget superato';
+
+  @override
+  String get widgetLimit => 'Limite';
+
+  @override
+  String get widgetPeriodMonthly => 'Mensile';
+
+  @override
+  String get widgetPeriodAnnual => 'Annuale';
+
+  @override
+  String get widgetPlaceholder => '—';
+
+  @override
+  String get widgetAddExpenseA11y => 'Aggiungi spesa';
+
+  @override
+  String get widgetPreviewSampleMonth => 'Dicembre 2026';
+
+  @override
+  String get widgetPreviewSamplePositiveAmount => '+1.250,00 €';
+
+  @override
+  String get widgetPreviewSampleBudgetTitle => 'Spesa';
+
+  @override
+  String get widgetPreviewSampleBudgetSpent => 'Spesi: 120,00 €';
+
+  @override
+  String get widgetPreviewSampleBudgetLimit => 'Limite: 300,00 €';
+
+  @override
+  String get widgetPreviewSampleBudgetPercent => '40%';
+
+  @override
+  String get widgetSaveError =>
+      'Impossibile salvare la configurazione del widget. Riprova.';
+
+  @override
+  String get widgetConfigLoadError =>
+      'Impossibile aprire la configurazione del widget. Riprova.';
+
+  @override
+  String widgetBalanceA11y(String month, String amount) {
+    return 'Saldo del mese per $month: $amount';
+  }
+
+  @override
+  String widgetBalancePositiveA11y(String month, String amount) {
+    return 'Saldo del mese per $month: positivo, $amount';
+  }
+
+  @override
+  String widgetBalanceNegativeA11y(String month, String amount) {
+    return 'Saldo del mese per $month: negativo, $amount';
+  }
+
+  @override
+  String widgetBalanceZeroA11y(String month, String amount) {
+    return 'Saldo del mese per $month: zero, $amount';
+  }
+
+  @override
+  String widgetBudgetA11y(
+    String title,
+    String spent,
+    String limit,
+    String percent,
+  ) {
+    return '$title: $spent spesi su $limit, $percent utilizzato';
+  }
+
+  @override
+  String widgetBudgetOverA11y(
+    String title,
+    String spent,
+    String limit,
+    String percent,
+  ) {
+    return '$title: budget superato, $spent spesi su $limit, $percent utilizzato';
+  }
+
+  @override
+  String widgetBudgetNoLimitA11y(String title) {
+    return '$title: nessun limite di spesa impostato';
+  }
+
+  @override
   String get trophies => 'Trofei';
 
   @override

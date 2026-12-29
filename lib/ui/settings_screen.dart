@@ -8,6 +8,7 @@ import 'package:cheapcheap/services/notification_service.dart';
 import 'package:cheapcheap/services/update_service.dart';
 import 'package:cheapcheap/state/app_state.dart';
 import 'package:cheapcheap/ui/account_screen.dart';
+import 'package:cheapcheap/ui/widgets_screen.dart';
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -104,9 +105,14 @@ class SettingsScreen extends StatelessWidget {
           DropdownButtonFormField<bool>(
             key: ValueKey('budget-sort-${state.settings.budgetSortAscending}'),
             initialValue: state.settings.budgetSortAscending,
-            decoration: InputDecoration(labelText: strings.defaultBudgetSortOrder),
+            decoration: InputDecoration(
+              labelText: strings.defaultBudgetSortOrder,
+            ),
             items: [
-              DropdownMenuItem(value: false, child: Text(strings.sortDescending)),
+              DropdownMenuItem(
+                value: false,
+                child: Text(strings.sortDescending),
+              ),
               DropdownMenuItem(value: true, child: Text(strings.sortAscending)),
             ],
             onChanged: (value) {
@@ -175,19 +181,27 @@ class SettingsScreen extends StatelessWidget {
             label: Text(strings.importCsv),
           ),
           const SizedBox(height: 24),
-          Text(
-            strings.account,
-            style: Theme.of(context).textTheme.titleLarge,
+          ListTile(
+            key: const ValueKey('open-widgets-screen'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.widgets_outlined),
+            title: Text(strings.widgets),
+            subtitle: Text(strings.widgetsDescription),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const WidgetsScreen()),
+            ),
           ),
+          const SizedBox(height: 24),
+          Text(strings.account, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.cloud_outlined),
             title: Text(strings.cloudSync),
             subtitle: Text(_syncSubtitle(strings, state)),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AccountScreen()),
-            ),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const AccountScreen())),
           ),
           const SizedBox(height: 24),
           Text(
@@ -226,10 +240,7 @@ class SettingsScreen extends StatelessWidget {
             label: Text(strings.addReminder),
           ),
           const SizedBox(height: 24),
-          Text(
-            strings.version,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          Text(strings.version, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.system_update),
@@ -565,7 +576,8 @@ class SettingsScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final strings = AppLocalizations.of(context)!;
     final csv = _buildCsv(state);
-    final directory = await getDownloadsDirectory() ??
+    final directory =
+        await getDownloadsDirectory() ??
         await getApplicationDocumentsDirectory();
     final file = File('${directory.path}/cheapcheap_export.csv');
     await file.writeAsString(csv);
@@ -581,10 +593,9 @@ class SettingsScreen extends StatelessWidget {
     final directory = await getTemporaryDirectory();
     final file = File('${directory.path}/cheapcheap_export.csv');
     await file.writeAsString(csv);
-    await Share.shareXFiles(
-      [XFile(file.path, mimeType: 'text/csv')],
-      subject: 'CheapCheap Export',
-    );
+    await Share.shareXFiles([
+      XFile(file.path, mimeType: 'text/csv'),
+    ], subject: 'CheapCheap Export');
   }
 
   Future<void> _importCsv(BuildContext context) async {
@@ -770,8 +781,12 @@ class SettingsScreen extends StatelessWidget {
     if (state.syncStatus == SyncStatus.synced && state.lastSyncTime != null) {
       final diff = DateTime.now().difference(state.lastSyncTime!);
       if (diff.inMinutes < 1) return strings.justNow;
-      if (diff.inMinutes < 60) return '${strings.lastSynced}: ${diff.inMinutes}m ago';
-      if (diff.inHours < 24) return '${strings.lastSynced}: ${diff.inHours}h ago';
+      if (diff.inMinutes < 60) {
+        return '${strings.lastSynced}: ${diff.inMinutes}m ago';
+      }
+      if (diff.inHours < 24) {
+        return '${strings.lastSynced}: ${diff.inHours}h ago';
+      }
       return '${strings.lastSynced}: ${diff.inDays}d ago';
     }
     return strings.noAccount;

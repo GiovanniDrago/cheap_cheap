@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:cheapcheap/domain/finance_calculator.dart';
 import 'package:cheapcheap/l10n/generated/app_localizations.dart';
-import 'package:cheapcheap/models/expense.dart';
 import 'package:cheapcheap/state/app_state.dart';
 import 'package:cheapcheap/utils/formatters.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -19,13 +19,9 @@ class MonthlyStatsScreen extends StatelessWidget {
     final locale = state.locale.toString();
     final currency = state.settings.currency;
     final year = DateTime.now().year;
-    final monthData = List<_MonthlyTotals>.generate(12, (index) {
+    final monthData = List<MonthlyTotals>.generate(12, (index) {
       final month = DateTime(year, index + 1, 1);
-      final allocations = state
-          .expenseAllocationsForMonth(month)
-          .where((allocation) => !allocation.expense.isRefunded)
-          .toList();
-      return _MonthlyTotals.fromAllocations(allocations);
+      return FinanceCalculator.monthlyTotals(state.expenses, month);
     });
     final currentIndex = DateTime.now().month - 1;
     final currentMonth = monthData[currentIndex];
@@ -105,7 +101,7 @@ class _MonthlyBarChart extends StatelessWidget {
     required this.currency,
   });
 
-  final List<_MonthlyTotals> data;
+  final List<MonthlyTotals> data;
   final double maxValue;
   final String locale;
   final String currency;
@@ -208,30 +204,6 @@ class _MonthlyBarChart extends StatelessWidget {
       ),
       duration: const Duration(milliseconds: 250),
     );
-  }
-}
-
-class _MonthlyTotals {
-  const _MonthlyTotals({required this.income, required this.expense});
-
-  final double income;
-  final double expense;
-
-  double get net => income - expense;
-
-  factory _MonthlyTotals.fromAllocations(List<ExpenseAllocation> allocations) {
-    var income = 0.0;
-    var expense = 0.0;
-
-    for (final allocation in allocations) {
-      if (allocation.expense.isIncome) {
-        income += allocation.amount;
-      } else {
-        expense += allocation.amount;
-      }
-    }
-
-    return _MonthlyTotals(income: income, expense: expense);
   }
 }
 
