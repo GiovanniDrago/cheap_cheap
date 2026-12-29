@@ -342,3 +342,14 @@ With multiple developers after Foundational:
 - T056–T061 completed: static preview layouts/fallbacks and ARB-generated preview strings for all four widget entries; positive/negative/zero balance emphasis (palette `positive`, `isPositive`, signed amount text, up/down vectors, sign-aware accessibility); `BalanceQuickAddWidgetProvider` and `QuickAddWidgetProvider` with manifests/provider-info/layouts; `cheapcheap://widget/add-expense` routing to the existing Add expense form with current month; bridge/sync/schedule updates and all four `WidgetsScreen` cards/pin actions. `dart analyze` clean and `flutter test` passed all 85 tests.
 - Run 52537283692 succeeded (analyze, tests, arm64 split build) and delivered `CheapCheap-2.4.1-test.6-arm64.apk` (versionCode 204012, SHA-256 `1704940f78f00df0bba48d5a55896e7060908c4e319d75b001e99da5a01b7847`) to `/mnt/shared/debian/cheap_cheap/` and rolling pre-release `test-latest`; stable `v2.4.0` remains Latest.
 - T062 remains open pending Pixel 11/API 30 manual validation of previews, quick-add widgets, and balance emphasis on test.6; T045, T051, and T055 also remain open manual device-validation tasks.
+
+---
+
+## Phase 12: Convergence
+
+**Purpose**: Fix the widget-tap launch black screen on cold/background app startup specified by FR-036/SC-018 and plan decision 15.
+
+- [ ] T063 Add `<meta-data android:name="flutter_deeplinking_enabled" android:value="false" />` to both `MainActivity` and `WidgetConfigurationActivity` in `android/app/src/main/AndroidManifest.xml` so Flutter does not interpret `cheapcheap://widget/...` data URIs as MaterialApp initial routes per FR-036, SC-018, US1/AC7, plan D14 (missing)
+- [ ] T064 Add an explicit `onGenerateInitialRoutes` in `lib/app.dart` (CheapCheapApp) that always creates the `MainShell` home route for platform launch/intent data while preserving named routes through `onGenerateRoute`, preventing unknown-route throws/black screens per FR-036, SC-018, plan decision 15 (missing)
+- [ ] T065 Add regression tests: assert disabled deep-link metadata in `test/widget/widget_launch_test.dart` and add `test/widget/app_launch_test.dart` covering cold/background `CheapCheapApp` launch with `FakeWidgetBridge` initial URIs for balance, add-expense, and malformed/unknown data, verifying home/Add expense screens render instead of a blank/black screen per FR-036, SC-018, plan D14 (missing)
+- [ ] T066 Validate the quickstart cold/background widget-tap launch scenarios (FR-036/SC-018) on Pixel 11 after building the fix: force-stop and background app, tap Month balance, Balance "+", tiny quick-add, and Budget widgets, verify intended destination with no black screen, and confirm normal launcher-icon startup still works (missing)
