@@ -2,6 +2,9 @@ name: Android Test Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - '002-home-screen-widgets'
 
 permissions:
   contents: read
