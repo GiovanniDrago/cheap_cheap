@@ -3,6 +3,7 @@ package com.takasu.cheapcheap.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import com.takasu.cheapcheap.R
@@ -19,12 +20,27 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
     ) {
         val snapshot = WidgetSnapshot.parse(widgetData.getString(WidgetSnapshot.KEY, null))
         for (widgetId in appWidgetIds) {
+            val options = appWidgetManager.getAppWidgetOptions(widgetId)
             val config = BudgetWidgetConfiguration.parse(
                 widgetData.getString(configKey(widgetId), null)
             )
-            val views = buildViews(context, appWidgetManager, widgetId, snapshot, config)
+            val views = buildViews(context, options, widgetId, snapshot, config)
             appWidgetManager.updateAppWidget(widgetId, views)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        onUpdate(
+            context,
+            appWidgetManager,
+            intArrayOf(appWidgetId),
+            HomeWidgetPlugin.getData(context),
+        )
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -38,14 +54,28 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
 
     private fun buildViews(
         context: Context,
-        appWidgetManager: AppWidgetManager,
+        options: Bundle?,
         widgetId: Int,
         snapshot: WidgetSnapshot?,
         config: BudgetWidgetConfiguration?,
     ): RemoteViews {
-        val options = appWidgetManager.getAppWidgetOptions(widgetId)
-        val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
-        val isWide = minWidthDp >= 250
+        val initialSize = WidgetRenderers.widgetSize(
+            context = context,
+            options = options,
+            defaultWidthDp = 180,
+            defaultHeightDp = 110,
+        )
+        val isWide = initialSize.widthDp >= 250
+        val defaultWidthDp = if (isWide) 280 else 180
+        val defaultHeightDp = if (isWide) 140 else 110
+        val metrics = WidgetRenderers.layoutMetrics(
+            context = context,
+            options = options,
+            defaultWidthDp = defaultWidthDp,
+            defaultHeightDp = defaultHeightDp,
+            baseWidthDp = defaultWidthDp.toFloat(),
+            baseHeightDp = defaultHeightDp.toFloat(),
+        )
         val layout = if (isWide) R.layout.widget_budget_wide else R.layout.widget_budget
         val views = RemoteViews(context.packageName, layout)
         views.setOnClickPendingIntent(
@@ -64,6 +94,8 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
                 title = context.getString(R.string.widget_budget_label),
                 body = "—",
                 accessibility = context.getString(R.string.widget_budget_label),
+                isWide = isWide,
+                metrics = metrics,
             )
             return views
         }
@@ -76,6 +108,8 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
                 title = snapshot.labels.notConfigured,
                 body = snapshot.labels.placeholder,
                 accessibility = snapshot.labels.notConfigured,
+                isWide = isWide,
+                metrics = metrics,
             )
             return views
         }
@@ -88,6 +122,8 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
                 title = snapshot.labels.unavailable,
                 body = snapshot.labels.placeholder,
                 accessibility = snapshot.labels.unavailable,
+                isWide = isWide,
+                metrics = metrics,
             )
             return views
         }
@@ -99,6 +135,8 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
                 title = budget.title,
                 body = snapshot.labels.noLimit,
                 accessibility = budget.noLimitAccessibilityText,
+                isWide = isWide,
+                metrics = metrics,
             )
             return views
         }
@@ -111,6 +149,8 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
                 title = budget.title,
                 body = snapshot.labels.refreshNeeded,
                 accessibility = snapshot.labels.refreshNeeded,
+                isWide = isWide,
+                metrics = metrics,
             )
             return views
         }
@@ -123,8 +163,8 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
             budget = budget,
             entry = entry,
             representation = config.representation,
-            minWidthDp = minWidthDp,
             isWide = isWide,
+            metrics = metrics,
         )
         return views
     }
@@ -135,6 +175,8 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
         title: String,
         body: String,
         accessibility: String,
+        isWide: Boolean,
+        metrics: WidgetRenderers.WidgetLayoutMetrics,
     ) {
         WidgetRenderers.applyRootBackground(views, palette)
         views.setViewVisibility(R.id.budget_bar, View.GONE)
@@ -146,6 +188,16 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
         views.setTextViewText(R.id.budget_amounts, body)
         views.setTextColor(R.id.budget_title, palette.onSurface)
         views.setTextColor(R.id.budget_amounts, palette.onSurface)
+        WidgetRenderers.setTextSizeSp(
+            views,
+            R.id.budget_title,
+            (if (isWide) 15f else 13f) * metrics.textScale,
+        )
+        WidgetRenderers.setTextSizeSp(
+            views,
+            R.id.budget_amounts,
+            (if (isWide) 12f else 10f) * metrics.textScale,
+        )
         views.setContentDescription(R.id.widget_root, accessibility)
     }
 
@@ -157,13 +209,17 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
         budget: WidgetBudgetSnapshot,
         entry: BudgetPeriodSummary,
         representation: String,
-        minWidthDp: Int,
         isWide: Boolean,
+        metrics: WidgetRenderers.WidgetLayoutMetrics,
     ) {
         val over = entry.isOverBudget
         val background = if (over) palette.warningContainer else palette.surface
         val foreground = if (over) palette.onWarningContainer else palette.onSurface
         val accent = if (over) palette.warning else palette.primary
+        val titleSp = (if (isWide) 15f else 13f) * metrics.textScale
+        val amountsSp = (if (isWide) 12f else 10f) * metrics.textScale
+        val percentSp = (if (isWide) 17f else 14f) * metrics.textScale
+        val statusSp = (if (isWide) 12f else 11f) * metrics.textScale
         views.setInt(R.id.widget_root, "setBackgroundColor", background)
         views.setTextViewText(R.id.budget_title, budget.title)
         views.setTextColor(R.id.budget_title, foreground)
@@ -174,6 +230,9 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
         views.setTextViewText(R.id.budget_percent, entry.percentText)
         views.setTextColor(R.id.budget_percent, if (over) accent else foreground)
         views.setViewVisibility(R.id.budget_percent, View.VISIBLE)
+        WidgetRenderers.setTextSizeSp(views, R.id.budget_title, titleSp)
+        WidgetRenderers.setTextSizeSp(views, R.id.budget_amounts, amountsSp)
+        WidgetRenderers.setTextSizeSp(views, R.id.budget_percent, percentSp)
 
         if (over) {
             views.setViewVisibility(R.id.budget_warning_icon, View.VISIBLE)
@@ -182,18 +241,31 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
             views.setViewVisibility(R.id.budget_status, View.VISIBLE)
             views.setTextViewText(R.id.budget_status, snapshot.labels.overBudget)
             views.setTextColor(R.id.budget_status, accent)
+            WidgetRenderers.setTextSizeSp(views, R.id.budget_status, statusSp)
         } else {
             views.setViewVisibility(R.id.budget_warning_icon, View.GONE)
             views.setViewVisibility(R.id.budget_status, View.GONE)
         }
 
         val density = context.resources.displayMetrics.density
-        val widthPx = (minWidthDp.coerceIn(120, 420) * density).toInt().coerceAtLeast(120)
+        val horizontalPaddingDp = if (isWide) 12f else 8f
+        val verticalPaddingDp = if (isWide) 12f else 8f
+        val contentWidthDp = (metrics.size.widthDp - horizontalPaddingDp * 2f)
+            .coerceAtLeast(48f)
+        val contentHeightDp = (metrics.size.heightDp - verticalPaddingDp * 2f)
+            .coerceAtLeast(48f)
+        val widthPx = (contentWidthDp * density).toInt().coerceIn(48, 1024)
         if (representation == "gauge") {
             views.setViewVisibility(R.id.budget_bar, View.GONE)
             views.setViewVisibility(R.id.budget_gauge, View.VISIBLE)
-            val heightDp = if (isWide) 84 else 56
-            val heightPx = (heightDp * density).toInt().coerceAtLeast(48)
+            val estimatedTextHeightDp = (titleSp + amountsSp * 2f + percentSp) * 1.35f + 14f
+            val availableGaugeHeightDp = (contentHeightDp - estimatedTextHeightDp)
+                .coerceAtLeast(24f)
+            val gaugeHeightDp = minOf(
+                contentWidthDp / 2.05f,
+                availableGaugeHeightDp,
+            ).coerceIn(24f, 180f)
+            val heightPx = (gaugeHeightDp * density).toInt().coerceIn(24, 512)
             views.setImageViewBitmap(
                 R.id.budget_gauge,
                 BudgetGaugeRenderer.renderGauge(
@@ -207,7 +279,9 @@ class BudgetWidgetProvider : HomeWidgetProvider() {
         } else {
             views.setViewVisibility(R.id.budget_gauge, View.GONE)
             views.setViewVisibility(R.id.budget_bar, View.VISIBLE)
-            val heightPx = (14 * density).toInt().coerceAtLeast(8)
+            val barHeightDp = ((if (isWide) 16f else 12f) * metrics.textScale)
+                .coerceIn(8f, 24f)
+            val heightPx = (barHeightDp * density).toInt().coerceAtLeast(8)
             views.setImageViewBitmap(
                 R.id.budget_bar,
                 BudgetGaugeRenderer.renderBar(

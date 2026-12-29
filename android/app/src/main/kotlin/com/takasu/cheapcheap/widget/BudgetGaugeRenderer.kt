@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -56,10 +57,15 @@ object BudgetGaugeRenderer {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val clamped = progress.coerceIn(0.0, 1.0).toFloat()
-        val centerX = width / 2f
-        val centerY = height * 0.94f
-        val radius = min(width / 2f - 3f, height - 6f).coerceAtLeast(8f)
         val arcStrokeWidth = (height * 0.075f).coerceAtLeast(3f)
+        val padding = max(2f, height * 0.04f)
+        // Reserve half the stroke width plus padding so the arc, ticks, needle,
+        // and hub stay inside the bitmap on every side.
+        val sideInset = arcStrokeWidth / 2f + padding
+        val radius = min(width / 2f - sideInset, height - sideInset * 2f)
+            .coerceAtLeast(1f)
+        val centerX = width / 2f
+        val centerY = height - sideInset
         val arcRect = RectF(
             centerX - radius,
             centerY - radius,

@@ -3,8 +3,10 @@ package com.takasu.cheapcheap.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Bundle
 import android.widget.RemoteViews
 import com.takasu.cheapcheap.R
+import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
 import java.time.YearMonth
 
@@ -17,17 +19,55 @@ class BalanceWidgetProvider : HomeWidgetProvider() {
     ) {
         val snapshot = WidgetSnapshot.parse(widgetData.getString(WidgetSnapshot.KEY, null))
         for (widgetId in appWidgetIds) {
-            val views = buildViews(context, snapshot)
+            val options = appWidgetManager.getAppWidgetOptions(widgetId)
+            val views = buildViews(context, options, snapshot)
             appWidgetManager.updateAppWidget(widgetId, views)
         }
     }
 
-    private fun buildViews(context: Context, snapshot: WidgetSnapshot?): RemoteViews {
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        onUpdate(
+            context,
+            appWidgetManager,
+            intArrayOf(appWidgetId),
+            HomeWidgetPlugin.getData(context),
+        )
+    }
+
+    private fun buildViews(
+        context: Context,
+        options: Bundle?,
+        snapshot: WidgetSnapshot?,
+    ): RemoteViews {
+        val metrics = WidgetRenderers.layoutMetrics(
+            context = context,
+            options = options,
+            defaultWidthDp = 180,
+            defaultHeightDp = 60,
+            baseWidthDp = 180f,
+            baseHeightDp = 60f,
+        )
         val views = RemoteViews(context.packageName, R.layout.widget_balance)
         views.setOnClickPendingIntent(
             R.id.widget_root,
             WidgetRenderers.clickIntent(context, "cheapcheap://widget/balance"),
         )
+        WidgetRenderers.setTextSizeSp(
+            views,
+            R.id.balance_title,
+            12f * metrics.textScale,
+        )
+        WidgetRenderers.setTextSizeSp(
+            views,
+            R.id.balance_amount,
+            20f * metrics.textScale,
+        )
+
         if (snapshot == null) {
             val palette = WidgetRenderers.fallbackPalette(context)
             WidgetRenderers.applyRootBackground(views, palette)
