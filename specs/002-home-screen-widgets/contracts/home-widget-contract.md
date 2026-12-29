@@ -10,13 +10,17 @@ This contract fixes the boundary between the Flutter app and the Android widget 
 | Widget | Provider class (qualified) | Provider info XML | Layouts | Configuration activity |
 |---|---|---|---|---|
 | Month balance | `com.takasu.cheapcheap.widget.BalanceWidgetProvider` | `res/xml/month_balance_widget_info.xml` | `res/layout/widget_balance.xml` (responsive 2x1+) | none |
-| Budget | `com.takasu.cheapcheap.widget.BudgetWidgetProvider` | `res/xml/budget_widget_info.xml` | `res/layout/widget_budget.xml` (+ compact/wide variants) | `com.takasu.cheapcheap.WidgetConfigurationActivity` |
+| Month balance with "+" | `com.takasu.cheapcheap.widget.BalanceQuickAddWidgetProvider` | `res/xml/month_balance_quick_add_widget_info.xml` | `res/layout/widget_balance_quick_add.xml` (responsive 2x1+) | none |
+| Budget | `com.takasu.cheapcheap.widget.BudgetWidgetProvider` | `res/xml/budget_widget_info.xml` | `res/layout/widget_budget.xml` (+ wide variant) | `com.takasu.cheapcheap.WidgetConfigurationActivity` |
+| Tiny quick-add shortcut | `com.takasu.cheapcheap.widget.QuickAddWidgetProvider` | `res/xml/quick_add_widget_info.xml` | `res/layout/widget_quick_add.xml` (1×1) | none |
 
 Provider metadata rules:
-- Chooser labels: `@string/widget_month_balance_label` and `@string/widget_budget_label`, present in `res/values/strings.xml` (English) and `res/values-it/strings.xml` (Italian), generated from ARB keys and verified by a parity test.
-- Both providers: `android:exported="true"` receiver with `APPWIDGET_UPDATE` intent filter, `android:widgetCategory="home_screen"`, `android:resizeMode="horizontal|vertical"`, `android:updatePeriodMillis="1800000"` fallback.
+- Chooser labels/descriptions for all four entries: generated from ARB keys into `res/values/strings.xml` (English) and `res/values-it/strings.xml` (Italian) and verified with `test/l10n/widget_strings_parity_test.dart`.
+- All four providers are `android:exported="true"` receivers with an `APPWIDGET_UPDATE` intent filter and `android:widgetCategory="home_screen"`.
+- Balance, balance-quick-add, and budget providers support `android:resizeMode="horizontal|vertical"` and `updatePeriodMillis=1800000` fallback; the tiny quick-add provider targets a 1×1 cell (`targetCellWidth=1`, `targetCellHeight=1`, compact min sizes, non-resizable) and relies on app sync broadcasts for theme/locale/a11y updates.
 - `budget_widget_info.xml` sets `android:configure="com.takasu.cheapcheap.WidgetConfigurationActivity"` and `android:widgetFeatures="reconfigurable"` (no `configuration_optional` so placement opens configuration on all supported API levels).
-- Sizes: balance widget supports compact 2x1 and wider/taller resizes; budget widget minimum compact 2x2 with wide/expanded variants selectable from `AppWidgetManager` options. Essential values remain visible; long title truncates with ellipsis.
+- Sizes: balance and balance-quick-add widgets support compact 2x1 and wider/taller resizes; budget widget minimum compact 2x2 with wide/expanded variants selectable from `AppWidgetManager` options; tiny quick-add is a 1×1 tile. Essential values remain visible; long title truncates with ellipsis.
+- Previews: each provider info XML sets `android:previewLayout` to a dedicated static preview layout (`widget_balance_preview.xml`, `widget_balance_quick_add_preview.xml`, `widget_budget_preview.xml`, `widget_quick_add_preview.xml`) and `android:previewImage` to a static fallback drawable for hosts that do not support `previewLayout` (API 30). Preview layouts use visible rounded/opaque backgrounds, sample values/progress/plus icons, ARB-generated localized sample strings, and light/dark resource colors; they never read the snapshot or real user data. Budget preview shows the default percentage-bar style with sample values.
 - `WidgetConfigurationActivity` is declared with `APPWIDGET_CONFIGURE` intent filter, `android:exported="true"`, and the same Flutter embedding config/theme pattern as `MainActivity`.
 
 ## 2. Dart entry points
@@ -35,7 +39,8 @@ Provider metadata rules:
 | `widget.budget.pendingConfig` | JSON `BudgetWidgetConfiguration` string (transient) | In-app pin action | Widgets screen on resume |
 
 Rules:
-- Keys are app-private; no financial data in logs or network.
+- Keys are app-private; no financial data in logs or network. Balance, balance-quick-add, tiny quick-add, and previews have no per-instance stored configuration.
+- `widget.snapshot.v1` stays schema version 1; new palette/balance fields are additive and both Dart/Kotlin parsers provide safe defaults for legacy snapshots (e.g., missing `positive` color or `isPositive`).
 - `HomeWidget.saveWidgetData` writes are serialized (await each save before triggering provider update).
 - Published `home_widget 0.11.0` does not expose pinned initial-data parameters. In-app pinning stores `widget.budget.pendingConfig` before `requestPinWidget`; when the app resumes after the launcher pin dialog, `WidgetsScreen` assigns that config to the newly installed unconfigured budget widget (or clears it if none appeared).
 - Removing a budget widget deletes its config key in `BudgetWidgetProvider.onDeleted`.
@@ -48,13 +53,25 @@ Rules:
 
 ## 5. Rendering contract (states and rules)
 
-### Month balance widget
+### Month balance and balance-with-"+" widgets
 
 1. Read `widget.snapshot.v1`; if missing/unparseable/unsupported or no entry for current local `YearMonth`:
    - Missing snapshot -> neutral placeholder (app mark + `—`/localized placeholder from ARB-generated resource or snapshot) with tap opening home.
    - Entry absent in valid snapshot -> `labels.refreshNeeded` state with tap opening home.
-2. Found entry -> display `monthLabel` and `amountText` (negative sign already formatted), with `accessibilityText` as root content description.
-3. Tap -> `cheapcheap://widget/balance` via `HomeWidgetLaunchIntent.getActivity`.
+2. Found entry -> display `monthLabel` and `amountText` (formatted by Dart with explicit `+` for positive, explicit `−` for negative, neutral zero), positive green/`colors.positive`, negative red/`colors.error`, zero neutral onSurface; show matching upward/downward vector icon (`widget_trend_up`/`widget_trend_down`, hidden for zero) plus the explicit sign. Root content description is the sign-aware `accessibilityText` announcing positive/negative/zero; never rely on color alone.
+3. Standard balance widget tap -> `cheapcheap://widget/balance` opens monthly home.
+4. Balance-with-"+" widget: balance body tap -> `cheapcheap://widget/balance`; separate "+" affordance tap -> `cheapcheap://widget/add-expense`; the "+" affordance exposes a localized Add expense accessibility label and has a comfortable touch target. Both content and "+" scale/center per FR-031.
+
+### Tiny quick-add widget
+
+- 1×1 tile with one large centered "+" icon, no visible text, explicit/app theme background and accessible contrast in light/dark. Content description uses the localized Add expense accessibility label (`labels.addExpenseA11y` or ARB-generated fallback).
+- Tap -> `cheapcheap://widget/add-expense` via `HomeWidgetLaunchIntent.getActivity`.
+- No snapshot data or per-instance configuration is required; the provider still updates on app sync for theme/locale changes.
+
+### Widget chooser previews
+
+- All four provider-info XMLs point `android:previewLayout` to dedicated static preview layouts with explicit background/colors, localized sample strings (from ARB-generated Android resources), sample balance/budget values or "+" icon, clear theme light/dark resource variants, and `android:previewImage` fallback.
+- Previews never read `widget.snapshot.v1` or real user data; they remain visually representative of the placed widget (positive/negative sample balance, percentage-bar sample budget, quick-add "+").
 
 ### Budget widget
 
@@ -77,7 +94,7 @@ Theme palette selection:
 - `themeMode == light` -> `colors.light`; `dark` -> `colors.dark`; `system` -> choose light/dark from device `Configuration.UI_MODE_NIGHT_MASK`.
 - Colors/text contrast remains legible in both; widget background uses palette surface with rounded corners.
 
-### Resize and centering (both widgets)
+### Resize and centering (all widgets)
 
 - At every launcher-supported size, widget content is centered horizontally and vertically within the widget bounds and scales to use the available area; it must not remain packed at the top-left when resized larger.
 - Providers read current `AppWidgetManager.getAppWidgetOptions(widgetId)` (minimum/maximum width and height, and API 31+ size options when available) and handle `onAppWidgetOptionsChanged` to rebuild/update views and bitmaps for the new size.
@@ -101,6 +118,8 @@ Theme palette selection:
 - Settings screen adds a `Widgets` entry navigating to `WidgetsScreen`.
 - Screen displays:
   - Month balance widget card: explanation + Add action (calls pin if supported; otherwise shows launcher instructions).
+  - Month balance with "+" widget card: explanation + Add action (calls pin for `BalanceQuickAddWidgetProvider` if supported; otherwise shows launcher instructions).
+  - Tiny quick-add shortcut card: explanation + Add action (calls pin for `QuickAddWidgetProvider` if supported; otherwise shows launcher instructions).
   - Budget widget card: explanation + Add action (opens config form; when saved and pin is supported, stores `widget.budget.pendingConfig` and calls `requestPinWidget(BudgetWidgetProvider)`, applying the pending config to the new unconfigured widget on the next resume; when pin is unsupported, shows launcher instructions instead).
   - Installed Budget widgets list (from `HomeWidget.getInstalledWidgets()` filtered by provider class): shows budget title/state and an Edit action opening the same config form with current values. Reconfiguration writes the config key, updates provider, refreshes list. Widgets whose budget is unavailable/not configured show matching status and can be edited.
 - All actions are no-ops-safe if the platform bridge is unavailable (tests use fake bridge); user sees localized messages.
@@ -109,12 +128,13 @@ Theme palette selection:
 
 - `WidgetSyncService`:
   - Relevant-change fingerprint: canonical JSON of `expenses`, `budgets`, `settings.localeCode`, `settings.currency`, `settings.themeMode`, `settings.themeIndex`.
-  - Debounce ~300 ms; serialize sync runs; recompute snapshot with current time; save `widget.snapshot.v1`; update both providers (`HomeWidget.updateWidget(qualifiedAndroidName: ...)`); schedule boundary updates.
+  - Debounce ~300 ms; serialize sync runs; recompute snapshot with current time; save `widget.snapshot.v1`; update all data-bearing/static providers (`BalanceWidgetProvider`, `BalanceQuickAddWidgetProvider`, `BudgetWidgetProvider`, `QuickAddWidgetProvider`); schedule boundary updates for the balance and budget providers.
   - Triggered: after app startup, when fingerprint changes on `AppState` notification, on app resume, and from config save if snapshot is missing.
   - Failure of platform calls is caught and ignored (app keeps working offline); no financial data logged.
 - Boundary schedule via `HomeWidget.scheduleWidgetUpdates`:
-  - Balance provider: local first-of-month midnight instants for months in snapshot (excluding current/past).
+  - Standard balance and balance-with-"+" providers: local first-of-month midnight instants for months in snapshot (excluding current/past).
   - Budget provider: union of month-start instants (for monthly budgets) and local January 1 midnight instants (for annual budgets) within snapshot horizon.
+  - Tiny quick-add provider requires no boundary schedule; app sync updates its localized/theme resources.
   - List is replaced on each sync; plugin prunes after last widget removal.
 - Manifest adds `es.antonborri.home_widget.HomeWidgetScheduledUpdateReceiver` (`exported="false"`) with `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`; `RECEIVE_BOOT_COMPLETED` already present.
 - Provider `updatePeriodMillis=1800000` ensures periodic fallback updates when alarms are delayed or timezone/DST shifts.
@@ -130,12 +150,15 @@ Theme palette selection:
 - Launch URIs:
   - `cheapcheap://widget/balance` -> open app on monthly home view (pop to root/home tab).
   - `cheapcheap://widget/budget?widgetId=<id>` -> read config; if referenced enabled budget exists in current `AppState`, push `BudgetStatsScreen` for that budget; otherwise open home view.
-- `HomeWidget.launches` is subscribed once at app root with a navigator key; handles initial and subsequent clicks; malformed/unknown URIs are ignored safely.
+  - `cheapcheap://widget/add-expense` -> pop to root, select home tab, and push the existing `ExpenseFormScreen` via `AppRouter.showExpenseForm(initialMonth: DateTime.now())` (current month preselected). Used by the balance-with-"+" button and tiny quick-add widget.
+- `WidgetLaunch` decodes `balance`, `budget`, and `add-expense`; unknown/malformed URIs are ignored safely.
+- `HomeWidget.launches` is subscribed once at app root with a navigator key; handles initial and subsequent clicks.
 
 ## 10. Localization, theme, accessibility verification contract
 
 - All new user-facing strings exist in both `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`, and snapshot text is generated using the app's active locale/currency.
-- Android chooser labels/descriptions match ARB values (parity test).
+- Android chooser labels/descriptions and static preview sample strings match ARB values (parity test); preview layouts provide English/Italian and light/dark resource variants.
+- Balance accessibility text explicitly announces positive, negative, or zero; quick-add controls/accessibility labels name the Add expense action in both languages.
 - Native widgets expose the snapshot `accessibilityText` as the root content description; essential status (over budget/unavailable/no limit/refresh needed) is not conveyed by color alone.
 - Widget colors adapt to light/dark and app theme setting from snapshot palette; legibility verified on supported sizes in quickstart.
 

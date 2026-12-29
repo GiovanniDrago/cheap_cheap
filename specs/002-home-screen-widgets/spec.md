@@ -1,4 +1,4 @@
-# Feature Specification: Home Screen Widgets for Balance and Budget
+# Feature Specification: Home Screen Widgets for Balance, Budget, and Quick Actions
 
 **Feature Branch**: `002-home-screen-widgets`
 
@@ -113,7 +113,7 @@ A user can find widget setup and management inside the app rather than rememberi
 
 **Acceptance Scenarios**:
 
-1. **Given** the user opens the app's Settings, **When** they look for widget options, **Then** a Widgets entry is available that presents both widget types (Month balance and Budget), explains or provides access to adding them to the home screen, and lists configured Budget widgets with the ability to edit their budget and representation.
+1. **Given** the user opens the app's Settings, **When** they look for widget options, **Then** a Widgets entry is available that presents all widget types (Month balance, Month balance with "+", Budget, and the tiny quick-add shortcut), explains or provides access to adding them to the home screen, and lists configured Budget widgets with the ability to edit their budget and representation.
 2. **Given** a budget used by a Budget widget is disabled or deleted, **When** the widget next displays, **Then** it shows a clear unavailable or inactive state without stale spending figures, and the user can select another enabled budget.
 3. **Given** no enabled budget exists when the user configures a Budget widget, **When** the configuration screen opens, **Then** it shows an explanatory empty state with a direct path to create or enable a budget, instead of an unusable picker.
 4. **Given** the app has no local data yet (for example, fresh installation before the app is first opened), **When** the widget is displayed, **Then** it shows a neutral empty/placeholder state without inventing amounts and updates once data becomes available.
@@ -179,7 +179,7 @@ A user browsing the phone's widget chooser wants to see what each CheapCheap wid
 
 ### Functional Requirements
 
-- **FR-001**: Users MUST be able to add two widget types to the smartphone home screen from the device's widget chooser: a Month balance widget and a Budget widget.
+- **FR-001**: Users MUST be able to add all offered widget types to the smartphone home screen from the device's widget chooser: a Month balance widget, a Month balance widget with quick-add "+", a Budget widget, and a tiny quick-add expense shortcut widget.
 - **FR-002**: The Month balance widget MUST display the current calendar month's net balance, calculated as total income minus total expenses for that month, exactly matching the value shown by the app's monthly statistics for the same month.
 - **FR-003**: Widget balance and budget calculations MUST follow the app's rules for allocating split payments and installments to periods, expanding recurring entries, and excluding refunded expenses from spending.
 - **FR-004**: The Month balance widget MUST show the month the balance refers to, format the amount using the app's active currency and locale, show zero for months with no transactions, and clearly show a negative sign when the balance is negative.
@@ -195,7 +195,7 @@ A user browsing the phone's widget chooser wants to see what each CheapCheap wid
 - **FR-014**: Over-budget status MUST NOT be communicated by color alone; it MUST include a visible alarm symbol or text and be exposed to assistive technologies.
 - **FR-015**: Multiple Budget widgets MUST be supported simultaneously; each widget instance MUST retain its own selected budget and visual representation independently, configuring or removing one MUST NOT affect the others, and the same budget MAY be displayed by multiple widgets.
 - **FR-016**: Users MUST be able to change the selected budget and visual representation of an already placed Budget widget, and the widget MUST update to the new configuration.
-- **FR-017**: The app MUST provide a discoverable in-app Widgets section (within Settings) where users can see both widget types, find instructions or an action to add them to the home screen, and view and edit the configuration of each existing Budget widget.
+- **FR-017**: The app MUST provide a discoverable in-app Widgets section (within Settings) where users can see all CheapCheap widget types, find instructions or an action to add them to the home screen, and view and edit the configuration of each existing Budget widget.
 - **FR-018**: If a selected budget is disabled or deleted after the widget was configured, the widget MUST show a clear unavailable or inactive state instead of stale or fabricated figures, and the user MUST be able to select another enabled budget.
 - **FR-019**: Tapping the Month balance widget MUST open the app on the monthly home view; tapping a Budget widget MUST open the selected budget's details/statistics when available and otherwise open the app's home view.
 - **FR-020**: Widgets MUST use the app's local on-device data and MUST work without an account, sign-in, or network connection, consistent with the app's offline-first behavior.
@@ -251,7 +251,7 @@ A user browsing the phone's widget chooser wants to see what each CheapCheap wid
 - "Month balance" means the current calendar month's net balance (income minus expenses), matching the app's existing monthly statistics "Net" value; it is not an all-time balance or a bank-account balance.
 - Widgets read the app's local data and work offline; they do not require an account or network connection. Cloud-synced changes appear in widgets only after the normal app sync stores them locally.
 - Only the app's enabled budgets are offered for selection in a Budget widget; a disabled budget is treated as unavailable. Both monthly and annual budgets are supported, with progress following the app's existing period rules.
-- Multiple Budget widget instances may be added, each independently configured with one budget and one representation; the same budget may be shown on more than one widget. The Month balance widget requires no configuration.
+- Multiple Budget widget instances may be added, each independently configured with one budget and one representation; the same budget may be shown on more than one widget. Both Month balance widget variants and the tiny quick-add shortcut require no configuration.
 - Adding a Budget widget opens a configuration step before placement; cancelling it does not place a widget. Placed Budget widgets can be reconfigured later from the app's Widgets section.
 - The percentage bar is the default representation when the user does not explicitly choose the fuel gauge.
 - A budget counts as over budget only when spending is strictly greater than its limit; spending equal to the limit is exactly 100% and not in alarm.

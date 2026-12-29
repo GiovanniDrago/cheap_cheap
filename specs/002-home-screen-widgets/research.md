@@ -80,7 +80,7 @@ The snapshot is saved as a single string key (`widget.snapshot.v1`) through `hom
 **Decision**:
 - Add `WidgetConfigurationActivity : FlutterActivity` overriding `getDartEntrypointFunctionName()` to `configureMain`. It is registered as the `android:configure` activity of the Budget widget with `android:widgetFeatures="reconfigurable"`, so adding from the widget chooser opens configuration before placement and existing widgets can be reconfigured from the launcher.
 - `configureMain` is a `@pragma('vm:entry-point')` Dart entry point. It loads local `AppState` (without Supabase initialization), opens the shared `BudgetWidgetConfigForm`: choose an enabled budget (title + limit + period) and representation (percentage bar default, or fuel gauge). Save persists `widget.budget.config.<appWidgetId>` as JSON, triggers the provider update/schedule, and calls `HomeWidget.finishHomeWidgetConfigure()`. Cancel/back finishes without calling it, so Android keeps `RESULT_CANCELED` and does not place the widget. When no enabled budget exists, the form shows an empty state with a direct action to create/enable a budget (budgets screen) and a cancel path.
-- Add a Widgets section under Settings (`WidgetsScreen`) listing both widget types with add actions/instructions, and installed Budget widgets (via `HomeWidget.getInstalledWidgets`) with edit actions using the same form. If pinning is supported, the Month balance widget pins directly and the Budget widget opens the form first, stores the chosen config under `widget.budget.pendingConfig`, and requests pinning. (The published `home_widget 0.11.0` API does not expose the newer pinned-data parameters, so on the next app resume `WidgetsScreen` applies the pending config to the newly installed unconfigured budget widget and clears the pending key.) If pinning is not supported, show launcher instructions (launcher placement opens the configuration activity).
+- Add a Widgets section under Settings (`WidgetsScreen`) listing all widget entries (Month balance, Month balance with "+", Budget, tiny quick-add) with add actions/instructions, and installed Budget widgets (via `HomeWidget.getInstalledWidgets`) with edit actions using the same form. If pinning is supported, the non-configurable widgets pin directly and the Budget widget opens the form first, stores the chosen config under `widget.budget.pendingConfig`, and requests pinning. (The published `home_widget 0.11.0` API does not expose the newer pinned-data parameters, so on the next app resume `WidgetsScreen` applies the pending config to the newly installed unconfigured budget widget and clears the pending key.) If pinning is not supported, show launcher instructions (launcher placement opens the configuration activity).
 - The balance widget has no configuration and can be placed directly.
 
 **Rationale**: Matches the clarified requirement to configure before placement and edit later. Keeps one Flutter form and one config schema across launcher configuration, in-app edit, and in-app pinning.
@@ -92,7 +92,7 @@ The snapshot is saved as a single string key (`widget.snapshot.v1`) through `hom
 ### D5 — Update pipeline and boundary scheduling
 
 **Decision**:
-- Attach a `WidgetSyncService` to `AppState`'s listener in `main.dart`: on notifications, compare a fingerprint of widget-relevant data (expenses, budgets, `localeCode`, `currency`, `themeMode`, `themeIndex`) and, after a short debounce (~300 ms), rebuild/save the snapshot, broadcast updates for both providers, and re-arm boundary update schedules. Run an initial sync after startup and on app resume.
+- Attach a `WidgetSyncService` to `AppState`'s listener in `main.dart`: on notifications, compare a fingerprint of widget-relevant data (expenses, budgets, `localeCode`, `currency`, `themeMode`, `themeIndex`) and, after a short debounce (~300 ms), rebuild/save the snapshot, broadcast updates for all data-bearing/static providers, and re-arm boundary update schedules. Run an initial sync after startup and on app resume.
 - Each provider broadcasts via `HomeWidget.updateWidget(qualifiedAndroidName: ...)`. Native provider reads the snapshot and renders using the device's current date.
 - Schedule all upcoming boundary instants within the snapshot horizon (`HomeWidget.scheduleWidgetUpdates`) per provider: month starts for Balance and Budget providers, plus January 1 year starts for the Budget provider. Register `HomeWidgetScheduledUpdateReceiver` (with existing `RECEIVE_BOOT_COMPLETED`) so alarms survive reboot/update/permission change.
 - Set `android:updatePeriodMillis="1800000"` (30 minutes, the platform minimum) on both provider info XMLs as a fallback for timezone/DST drift and missed alarms.
@@ -164,7 +164,7 @@ The snapshot is saved as a single string key (`widget.snapshot.v1`) through `hom
 - Use centered content containers in `widget_balance.xml`, `widget_budget.xml`, and `widget_budget_wide.xml` (`gravity="center"` / centered wrapper) so content is centered both horizontally and vertically at every widget size; avoid top-left child stacking and allow width/height to adapt to the launcher cell.
 - In `BalanceWidgetProvider` and `BudgetWidgetProvider`, read the current options from `AppWidgetManager.getAppWidgetOptions(widgetId)` (min/max width and height, and API 31+ size options when present) and handle `onAppWidgetOptionsChanged` to rebuild/update views and bitmaps for the new dimensions rather than relying on stale layout sizes.
 - In `BudgetGaugeRenderer.renderGauge`, derive a safe inset from stroke width and padding, compute the center and radius from the actual bitmap content bounds (accounting for the semicircle height and bottom baseline), and keep the arc, tick marks, hub, and needle inside the bitmap; `ImageView` uses `fitCenter` inside the centered content box. The percentage bar similarly renders against the available content width.
-- Validate resize behavior for both widget types and both Budget representations at compact, wide, tall, and large sizes on the device, per quickstart FR-031/SC-013 steps.
+- Validate resize behavior for all widget types and both Budget representations at compact, wide, tall, and large sizes on the device, per quickstart FR-031/SC-013 steps.
 
 **Rationale**: Android `RemoteViews` layouts are fixed XML resources and bitmap widgets are pre-rendered; without explicit centered containers, resize option handling, and inset-aware canvas geometry, content stays top-left and the gauge is clipped at small sizes. This preserves the existing snapshot schema, offline behavior, and native presentation-only boundary while meeting FR-031/SC-013.
 
@@ -173,6 +173,59 @@ The snapshot is saved as a single string key (`widget.snapshot.v1`) through `hom
 - *Use a fixed gauge height and ignore widget height options*: rejected; large or tall resized widgets still look top-aligned and small widgets still clip.
 - *Move gauge rendering to a Flutter/Glance widget*: rejected; earlier decisions keep XML `RemoteViews` widgets for immediate rendering without an engine, and the fix is geometric/layout-only.
 - *Add new persisted layout preferences*: rejected; sizing is derived from launcher options at render time and should not change data contracts.
+
+### D11 — Representative widget chooser previews
+
+**Finding**: Pixel 11's widget chooser showed CheapCheap entries with names/sizes/descriptions but no visible preview. The current `appwidget-provider` metadata points `android:previewLayout` at the runtime widget layouts (`widget_balance.xml`, `widget_budget.xml`), whose root/background is transparent (`widget_background.xml` solid color `#00000000`) and whose text/bitmap content is populated only by the provider at runtime. No `android:previewImage` fallback exists, so launchers have no visible preview content to display.
+
+**Decision**:
+- Add dedicated static preview layouts for all four widget entries: `widget_balance_preview.xml`, `widget_balance_quick_add_preview.xml`, `widget_budget_preview.xml` (representative percentage-bar/default style with sample values), and `widget_quick_add_preview.xml`. Each has an opaque/rounded background, visible sample labels/amounts/progress or "+" icon, and explicit light/dark colors via `values`/`values-night` resources.
+- Point each provider's `appwidget-provider` XML `android:previewLayout` at its preview layout, and provide static `android:previewImage` fallback drawables for hosts that ignore `previewLayout` (API 30).
+- Add preview sample strings to both ARB files and extend `tool/sync_widget_strings.dart` + `test/l10n/widget_strings_parity_test.dart` to generate/verify Android `@string/...` sample values; previews use static sample values only and never read `widget.snapshot.v1` or real user data.
+- Preview layouts reuse the same visual vocabulary as the runtime widgets (positive/negative emphasis, budget bar, quick-add "+") so the chooser accurately represents what will be placed.
+
+**Rationale**: Android widget hosts render previews before placement and therefore cannot rely on provider-populated runtime views. Dedicated resource-backed previews fix the invisible preview on Pixel launchers while keeping localization and light/dark support via Android resource qualifiers and satisfying privacy requirements.
+
+**Alternatives considered**:
+- *Keep runtime layouts as `previewLayout` and give them hardcoded placeholder text/icons*: rejected; runtime providers override text/bitmap/background, and a transparent root still fails on hosts; also risks confusing actual widget state with preview state.
+- *Ship only static PNG `previewImage` assets*: rejected as the primary solution because one image cannot adapt cleanly to both languages and light/dark themes; retained only as fallback for hosts without `previewLayout` support.
+- *Show live snapshot data in the chooser*: rejected; chooser previews must not expose real financial data and do not have a guaranteed snapshot before placement.
+
+### D12 — Quick-add balance variant and tiny quick-add expense widget
+
+**Finding**: The existing widget set has only Month balance (tap opens monthly home) and Budget (tap opens budget stats). The clarified requests add two separate launcher entries that route to the existing Add expense form with the current month preselected: a Month balance variant with a visible "+" action, and a 1×1 shortcut with a large centered "+" icon and localized accessibility description.
+
+**Decision**:
+- Add `BalanceQuickAddWidgetProvider` with `month_balance_quick_add_widget_info.xml`, layout `widget_balance_quick_add.xml`, and preview. Render the same signed/emphasized current-month balance as the standard balance widget; attach the balance-home click intent to the root and a separate add-expense click intent to the "+" view (`balance_add_expense`). Give the "+" view its own localized contentDescription and accessible touch target.
+- Add `QuickAddWidgetProvider` with `quick_add_widget_info.xml`, a 1×1 layout `widget_quick_add.xml` (large centered "+" icon, no visible text), preview, and localized accessibility label from generated string resources/snapshot; attach the add-expense click intent to the root.
+- Add launch URI `cheapcheap://widget/add-expense`, extend `WidgetLaunchKind`/`WidgetLaunch.decode`/`resolveWidgetLaunch`/`WidgetLaunchDestination` with `addExpense`, and handle it in `CheapCheapApp._handleLaunchUri` by popping to root and pushing `ExpenseFormScreen(initialMonth: DateTime.now())` via `AppRouter.showExpenseForm`. Keep malformed/unknown URI handling safe.
+- Extend `WidgetBridge`/`HomeWidgetBridge` with update/pin methods and `AppConfig` constants for the new providers; update `WidgetSyncService` to broadcast the new providers on sync (and schedule month boundaries for the balance quick-add variant), `WidgetsScreen` to show/pin all four widget entries, `AndroidManifest.xml` to register both receivers, and `WidgetRenderers` for shared click/icon/emphasis helpers.
+- Add ARB strings for chooser labels/descriptions, preview samples, quick-add accessibility labels, and positive/negative/zero balance accessibility; extend string generation/parity tests.
+- Add/extend Dart tests for add-expense URI decoding/resolution, WidgetsScreen four entries/pinning, snapshot balance emphasis/accessibility, and l10n parity.
+
+**Rationale**: Android exposes one chooser entry per `appwidget-provider` receiver, so separate providers are required for independent entries and previews. Reusing the existing expense form preserves the single expense-entry flow and avoids duplicating form validation or local persistence logic; the widget only launches the app, keeping the constitution's offline-first/read-only widget boundary.
+
+**Alternatives considered**:
+- *Put "+" inside the standard balance widget only*: rejected; the clarified request asks for a separate variant and a distinct tiny shortcut entry in the chooser, and separate providers keep both independently placeable.
+- *Build a new in-widget quick-entry form*: rejected; complex RemoteViews/text input, duplicates expense validation/state, and diverges from the existing Add expense flow.
+- *Use a separate configuration activity for quick-add*: rejected; quick-add has no per-instance settings and should open the form immediately.
+
+### D13 — Positive/negative balance emphasis
+
+**Finding**: The balance snapshot carries `amountText`, `isNegative`, and a generic accessibility sentence, while the widget renders all values with the normal surface text color and no directional icon. The clarified requirement asks to emphasize positive/negative status with green/red styling, explicit "+"/"−" signs, directional icons, neutral zero, accessible contrast, and accessibility text announcing the sign/state.
+
+**Decision**:
+- Extend `WidgetPalette` with a semantic `positive` color chosen with accessible contrast in light and dark palettes (light/dark green variants), keeping existing `error`/warning red for negative; include the color in the snapshot JSON and Kotlin parser with backward-compatible fallback defaults.
+- Extend `BalancePeriodSummary` with positive/negative/zero classification (`isPositive` boolean alongside existing `isNegative`, with zero when both false; Kotlin parser defaults safely for older snapshots). Keep all sign/formatting decisions in Dart: `amountText` is generated with an explicit "+" prefix for positive values, an explicit "−" sign for negative values, and neutral currency zero; add localized ARB accessibility templates that explicitly say positive, negative, or zero in both languages.
+- Add vector drawables `widget_trend_up.xml` and `widget_trend_down.xml` (tinted from the snapshot palette). Standard balance and quick-add balance providers render the amount in positive green/negative red/neutral onSurface, show the matching sign in the formatted text, show the corresponding up/down icon (hidden for zero), and set the root contentDescription to the sign-aware accessibility text. Keep visual emphasis non-color-only and verify contrast in both brightness modes.
+- Update snapshot builder tests for positive/negative/zero signs, colors, icons/accessibility metadata, backward-compatible parsing, and both languages.
+
+**Rationale**: Precomputing signed text and semantic metadata in the single Dart snapshot builder preserves Constitution III and avoids duplicating formatting/money logic in Kotlin; icons plus explicit signs satisfy accessibility and non-color-only requirements. Additive palette/field support keeps existing v1 snapshots parseable during upgrades.
+
+**Alternatives considered**:
+- *Use color alone (green/red) without sign/icon*: rejected; fails non-color-only accessibility requirement and screen-reader communication.
+- *Reuse theme `primary` as positive color*: rejected; several app themes use non-green primaries, which would not communicate positive/negative as requested or contrast consistently.
+- *Compute sign/formatting in Kotlin*: rejected; duplicates formatting rules and risks divergence from the Dart domain/snapshot layer.
 
 ## Open questions
 

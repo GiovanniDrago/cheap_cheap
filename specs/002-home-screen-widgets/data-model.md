@@ -3,7 +3,7 @@
 **Feature**: 002-home-screen-widgets
 **Date**: 2026-12-28
 
-This document defines the persisted widget-specific data and derived values. Existing app persistence (`Expense`, `Budget`, `Settings`, categories, quests) is not modified. Widget snapshot and per-instance configuration live in the app-private `HomeWidgetPreferences` file managed by `home_widget`, separate from the app's existing `SharedPreferences` keys; a transient `widget.budget.pendingConfig` key bridges in-app pinning until the new widget is installed and assigned.
+This document defines the persisted widget-specific data and derived values. Existing app persistence (`Expense`, `Budget`, `Settings`, categories, quests) is not modified. Widget snapshot and per-instance configuration live in the app-private `HomeWidgetPreferences` file managed by `home_widget`, separate from the app's existing `SharedPreferences` keys; a transient `widget.budget.pendingConfig` key bridges in-app pinning until the new widget is installed and assigned. Widget chooser previews are static XML/drawable resources and quick-add shortcuts have no per-instance stored configuration, so neither adds persisted data.
 
 ## Existing entities consumed as read-only inputs
 
@@ -24,8 +24,8 @@ Persisted as a JSON string under key `widget.snapshot.v1` in `HomeWidgetPreferen
 | `locale` | string | Active app locale code (`en` or `it`) |
 | `currency` | string | Active app currency code |
 | `themeMode` | string | `light`, `dark`, or `system` |
-| `colors.light`, `colors.dark` | object of ARGB ints | Semantic palette: `surface`, `onSurface`, `primary`, `onPrimary`, `error`, `onError`, `outline`, `warning`, `warningContainer`, `onWarningContainer`; derived from shared app theme |
-| `labels` | object of localized strings | `refreshNeeded`, `notConfigured`, `unavailable`, `noLimit`, `overBudget`, `spent`, `limit`, `placeholder` (neutral fallback, typically `—` or app name) |
+| `colors.light`, `colors.dark` | object of ARGB ints | Semantic palette: `surface`, `onSurface`, `primary`, `onPrimary`, `error`, `onError`, `outline`, `warning`, `warningContainer`, `onWarningContainer`, `positive`; derived from shared app theme plus a contrast-safe semantic green for positive balances |
+| `labels` | object of localized strings | `refreshNeeded`, `notConfigured`, `unavailable`, `noLimit`, `overBudget`, `spent`, `limit`, `placeholder` (neutral fallback, typically `—` or app name), `addExpenseA11y` (localized Add expense action label for quick-add widgets) |
 | `balance.months` | array of `BalancePeriodSummary` | Cover current month + next 24 months (25 entries) |
 | `budgets` | array of `WidgetBudgetSnapshot` | One entry per currently enabled budget |
 
@@ -35,11 +35,12 @@ Persisted as a JSON string under key `widget.snapshot.v1` in `HomeWidgetPreferen
 |---|---|---|
 | `key` | string `YYYY-MM` | Local calendar month key |
 | `monthLabel` | string | Localized full month + year (e.g., `December 2026` / `dicembre 2026`) |
-| `amountText` | string | Formatted net balance using active locale/currency; includes `-` sign when negative; zero formatted as currency zero |
+| `amountText` | string | Formatted net balance using active locale/currency with explicit sign: `+` prefix for positive, explicit `−` for negative, neutral currency zero |
 | `isNegative` | bool | `true` when net balance `< 0` |
-| `accessibilityText` | string | Localized sentence with month and balance for screen readers |
+| `isPositive` | bool | `true` when net balance `> 0`; both `isPositive` and `isNegative` are `false` for zero; legacy snapshots missing this field default safely to `false` |
+| `accessibilityText` | string | Localized sentence with month, explicit positive/negative/zero announcement, and signed balance for screen readers |
 
-Balance rule: matches the app's monthly statistics `Net` for the same month: sum of non-refunded allocations whose `date` falls in that month, income amount minus expense amount. Split/installment allocations follow `Expense.allocations()`; refunded expenses are excluded.
+Balance rule: matches the app's monthly statistics `Net` for the same month: sum of non-refunded allocations whose `date` falls in that month, income amount minus expense amount. Split/installment allocations follow `Expense.allocations()`; refunded expenses are excluded. Positive values use the snapshot's `positive` color, green/plus/upward-icon presentation; negative values use `error`/red/minus/downward-icon presentation; zero is neutral without sign/icon. Emphasis is never color-only; accessibility text states the sign/state.
 
 ### WidgetBudgetSnapshot
 
@@ -84,6 +85,17 @@ Validation:
 - If a disabled/deleted budget with the same id is later re-enabled, the next snapshot includes it and the widget shows normal progress again without reconfiguration.
 - Removing a budget widget instance deletes its configuration key in `onDeleted`.
 
+## Widget types, previews, and quick-add shortcuts
+
+| Widget type | Provider / metadata | Persisted configuration | Tap / launch behavior |
+|---|---|---|---|
+| Month balance | `BalanceWidgetProvider` / `month_balance_widget_info.xml` | none | Opens monthly home (`cheapcheap://widget/balance`) |
+| Month balance with "+" | `BalanceQuickAddWidgetProvider` / `month_balance_quick_add_widget_info.xml` | none | Balance body opens monthly home; "+" opens existing Add expense form (`cheapcheap://widget/add-expense`) |
+| Budget | `BudgetWidgetProvider` / `budget_widget_info.xml` | `widget.budget.config.<appWidgetId>` | Opens selected budget stats or home |
+| Tiny quick-add shortcut | `QuickAddWidgetProvider` / `quick_add_widget_info.xml` | none | Opens existing Add expense form directly (`cheapcheap://widget/add-expense`); 1×1 tile with large centered "+" and no visible text |
+
+All four entries have static preview layouts (`*_preview.xml`) and fallback preview images (`previewImage`) built from ARB-generated sample strings and static light/dark color resources. Previews never read `widget.snapshot.v1` or user data. The quick-add forms open `ExpenseFormScreen(initialMonth: DateTime.now())`; widgets themselves never create or edit transactions.
+
 ## Derived lookups at render time
 
 Native providers read the snapshot and the device's local date:
@@ -123,3 +135,6 @@ Native providers read the snapshot and the device's local date:
 - **INV-6**: Enabling/disabling budgets and recurring/split/refunded expense rules match the existing app domain; existing persisted app JSON is unchanged and backward compatible.
 - **INV-7**: All user-facing strings in snapshot entries have both English and Italian versions via ARB; theme palette supports light and dark appearances.
 - **INV-8**: Widget resize/centering is presentation-only: it derives layout and gauge geometry from current launcher widget options at render time and does not alter snapshot or configuration data.
+- **INV-9**: Widget chooser previews use only static sample content/resources and never read or display real balances, budgets, transactions, or user settings.
+- **INV-10**: Quick-add widgets never mutate transactions or budgets directly; tapping "+" or the shortcut only launches the existing Add expense form with the current month preselected.
+- **INV-11**: Balance sign/emphasis is encoded in snapshot text/classification and exposed via distinct sign/icon/color plus accessible text; it never relies on color alone and remains readable in light/dark themes.

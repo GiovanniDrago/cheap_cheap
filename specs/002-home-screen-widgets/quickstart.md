@@ -49,6 +49,7 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 8. Tap the widget; verify the app opens on the monthly home view.
 9. Put the app offline and sign out; verify the widget still shows correct values.
 10. Resize the Month balance widget from compact to wide, tall, and large launcher cells; verify its content scales to fit the available area, stays centered horizontally and vertically, and is not clipped or packed in the top-left.
+11. Verify balance emphasis: positive balance shows green styling, an explicit `+` sign, and an upward directional icon; negative balance shows red styling, an explicit `−` sign, and a downward icon; zero shows neutral styling without sign/icon. Check both light and dark appearance for accessible contrast and confirm TalkBack announces positive/negative/zero rather than relying on color.
 
 ## Manual validation — Budget widget (percentage bar)
 
@@ -76,6 +77,23 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 7. At the minimum compact widget size, verify the entire fuel-gauge semicircle, tick marks, needle, and hub are visible inside the widget bounds with visible padding; nothing is cut off at the top, sides, or bottom.
 8. Resize the fuel-gauge widget to wide, tall, and large square/rectangular launcher cells; verify the gauge and supporting text scale to use the available area and remain centered, and the semicircle stays fully contained without clipping.
 
+## Manual validation — widget chooser previews (FR-034/SC-015)
+
+1. Ensure the app has recognizable real data (for example a distinctive balance and a named budget) and open the device widget chooser.
+2. Verify all four CheapCheap entries (Month balance, Month balance with "+", Budget, and tiny quick-add shortcut) show a visible representative preview rather than a blank/transparent card; each preview should match the corresponding placed widget's layout/control (including the "+" affordance and Budget bar style).
+3. Verify the previews never display the real balance, budget title, or transaction values from step 1; they must use static sample values.
+4. Switch the device/app language between English and Italian and toggle light/dark appearance; reopen the chooser and verify preview labels are localized and the preview background/text remain legible in both themes.
+5. Check on an API 30 host or resource fallback path that `previewImage` provides a visible fallback when `previewLayout` is unavailable.
+
+## Manual validation — quick-add balance variant and tiny shortcut (FR-032/FR-033/SC-014/SC-017)
+
+1. Add the Month balance with "+" widget from the widget chooser and verify it shows the current month balance plus a visible "+" affordance with accessible contrast.
+2. Tap the balance body: verify the app opens on the monthly home view. Return to home screen and tap "+": verify the existing Add expense form opens with the current month preselected.
+3. Add expense from that form; return to home screen and verify the balance updates within 60 seconds. Cancel the form on another tap and verify no transaction is created.
+4. Add the tiny quick-add widget: verify it occupies a 1×1 tile, shows one large centered "+" icon with no clipped/visible text, and remains legible in light/dark themes.
+5. With TalkBack enabled, focus the tiny widget and the "+" affordance and verify the localized Add expense description is announced; tap each and verify the Add expense form opens with the current month preselected.
+6. Verify both quick-add widgets never modify transactions or budgets until the user saves the existing Add expense form; verify the tiny widget has no visible label overflow or clipped plus icon.
+
 ## Manual validation — responsive sizing and centering (FR-031/SC-013)
 
 1. Place a Month balance widget, a Budget widget with Percentage bar, and a Budget widget with Fuel gauge on a launcher that supports resizing.
@@ -87,7 +105,7 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 ## Manual validation — Widgets screen, empty/error states, pinning
 
 1. Open app Settings → Widgets.
-2. Verify both widget types are described and add actions/instructions are visible.
+2. Verify all four widget types (Month balance, Month balance with "+", Budget, tiny quick-add) are described and add actions/instructions are visible.
 3. Verify installed Budget widgets are listed; edit one and confirm only that widget changes.
 4. In the launcher config flow, press Back/Cancel; verify no widget is placed on a new placement and existing config is unchanged on reconfigure.
 5. Disable or delete the budget used by a placed widget; verify the widget shows an unavailable/inactive state without stale figures; choose another enabled budget via edit/reconfigure and verify recovery.
@@ -100,14 +118,14 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 
 1. Set emulator date to the last minutes of a month (for example Dec 31 23:58) with existing transactions; wait past midnight without opening the app (or use adb/device time change and allow the scheduled/periodic update). Verify the balance widget shows the new month (zero if empty), monthly budget spending resets, annual budget resets on January 1, and labels/percentages are correct.
 2. Reopen the app after changing device timezone or clock; verify widgets resync and remain correct.
-3. Enable TalkBack; focus both widgets and verify the month/budget title, amounts, percentage, over-budget/unavailable/no-limit status are announced from the snapshot accessibility text.
+3. Enable TalkBack; focus all widget types and verify the month/budget title, signed balance (positive/negative/zero), amounts, percentage, over-budget/unavailable/no-limit status, and quick-add Add expense action are announced from the snapshot/accessibility text.
 4. Resize the widgets (if launcher supports) and use a long budget title / large amounts; verify titles ellipsize but percentages, spent/limit, and over-budget status remain readable and no essential value is clipped.
 5. Toggle airplane mode and sign out; repeat a balance update in app and verify widgets still refresh and show correct local data.
 6. Inspect logs and the network: verify no financial amounts or tokens are logged and widgets perform no network calls.
 
 ## References
 
-- Behavior requirements: [spec.md](./spec.md) (FR-001 to FR-031, SC-001 to SC-013)
+- Behavior requirements: [spec.md](./spec.md) (FR-001 to FR-035, SC-001 to SC-017)
 - Design decisions and dependency research: [research.md](./research.md)
 - Implementation plan and source layout: [plan.md](./plan.md)
 - Native/Flutter contract: [contracts/home-widget-contract.md](./contracts/home-widget-contract.md)
