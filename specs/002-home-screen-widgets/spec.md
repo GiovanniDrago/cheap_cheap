@@ -18,6 +18,10 @@
 ### Session 2026-12-29
 
 - Q: When a widget is resized, should its content adapt to the available area and stay centered for both widget types and both Budget representations? → A: Yes — Month balance and Budget (both percentage bar and fuel gauge) must scale their content to fit the available area and remain centered; the fuel-gauge semicircle must always stay fully inside the widget bounds.
+- Q: What should the "+" button on the balance-with-plus widget and the small quick-add widget open when tapped? → A: Open the existing "Add expense" form directly with the current month preselected, matching the Home screen add button.
+- Q: What should widget previews in the phone's widget chooser show? → A: Static representative previews with realistic sample values matching each widget's real layout, localized in English and Italian and adapted to light/dark themes; previews must not expose real user data.
+- Q: How should positive or negative month balance be emphasized in the balance widgets? → A: Positive: green + explicit "+" sign + upward directional icon; negative: red + explicit "−" sign + downward directional icon; zero neutral; accessible description announces positive/negative/zero, not color alone, with accessible contrast in light/dark appearance.
+- Q: What should the tiny quick-add widget show and how small should it be? → A: A 1×1 widget with one large centered "+" icon and no visible text, with a localized accessible description naming "Add expense"; tapping opens the Add expense form.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -38,6 +42,7 @@ A user wants to check how much money is left for the current month without openi
 5. **Given** the calendar moves from one month to the next, **When** the widget refreshes at the new month, **Then** it shows the new month's balance (zero if no entries exist) and the new month label without the user opening the app.
 6. **Given** the Month balance widget is visible, **When** the user taps it, **Then** the app opens on the monthly home view.
 7. **Given** the Month balance widget is displayed, **When** the user resizes it to any supported widget size, **Then** its content scales to fit the available area and remains centered without clipping.
+8. **Given** the Month balance widget displays a positive, negative, or zero balance, **When** it is rendered, **Then** positive amounts use green emphasis with an explicit "+" sign and upward icon, negative amounts use red emphasis with an explicit "−" sign and downward icon, zero uses neutral styling with no sign/icon, and assistive technology announces the balance sign/state (not color alone).
 
 ---
 
@@ -116,6 +121,38 @@ A user can find widget setup and management inside the app rather than rememberi
 
 ---
 
+### User Story 6 - Quick-add balance widget and tiny expense shortcut (Priority: P2)
+
+A user wants to record an expense straight from the home screen. They can use a Month balance widget variant that shows the balance together with a visible "+" action, or a tiny widget whose only purpose is to jump straight to adding an expense. Tapping the "+" or the tiny widget opens the app's existing "Add expense" form with the current month preselected; tapping the balance itself still opens the monthly home view.
+
+**Why this priority**: Recording a daily expense is the most frequent action, and home-screen shortcuts reduce the time to add it without changing the existing expense form.
+
+**Independent Test**: Place both quick-add widgets, tap "+" on the balance variant and tap the tiny shortcut, and verify the existing Add expense form opens with the current month preselected; save an expense and verify the balance widget updates.
+
+**Acceptance Scenarios**:
+
+1. **Given** the user places the Month balance widget variant with "+", **When** it displays, **Then** it shows the current month balance plus a visible "+" action; tapping the balance opens the monthly home view, while tapping "+" opens the existing Add expense form with the current month preselected.
+2. **Given** the user places the tiny quick-add widget, **When** it is displayed and tapped, **Then** it shows a 1×1 tile with one large centered "+" icon and no visible text, exposes a localized "Add expense" accessibility description, and opens the existing Add expense form directly with the current month preselected.
+3. **Given** the user saves an expense opened from either quick-add widget, **When** they return to the home screen, **Then** the Month balance widgets reflect the updated balance within one minute.
+
+---
+
+### User Story 7 - Representative previews in the widget chooser (Priority: P2)
+
+A user browsing the phone's widget chooser wants to see what each CheapCheap widget will look like before placing it. Every widget entry shows a representative preview with realistic sample values matching its real layout, including the quick-add "+" affordance for its variant and the selected visual style of the Budget widget, localized in English and Italian and adapted to light/dark appearance.
+
+**Why this priority**: Missing previews make the widgets harder to recognize and choose; representative previews reduce guesswork without exposing real financial data.
+
+**Independent Test**: Open the device widget chooser, verify each CheapCheap widget entry displays a representative preview (not a blank card), and verify localization and light/dark adaptation.
+
+**Acceptance Scenarios**:
+
+1. **Given** the device widget chooser is opened, **When** the user browses the CheapCheap widget entries, **Then** each widget type (Month balance, Month balance with "+", Budget, and tiny quick-add) shows a representative preview matching its real layout and controls.
+2. **Given** the app language is English or Italian or the device uses light or dark appearance, **When** the widget chooser previews are displayed, **Then** previews show localized labels and an appropriate light/dark appearance.
+3. **Given** real user financial data exists in the app, **When** the widget chooser previews are displayed, **Then** previews use static sample values and do not expose real balances, budgets, or transactions.
+
+---
+
 ### Edge Cases
 
 - A month has no income or expenses: the balance widget shows zero in the active currency; a budget widget shows 0% spent (unless the budget has no limit set).
@@ -172,14 +209,19 @@ A user can find widget setup and management inside the app rather than rememberi
 - **FR-028**: Widgets MUST NOT transmit financial data over the network, log amounts or financial details, or require account credentials; adding, reconfiguring, or removing widgets MUST NOT modify existing transactions or budgets.
 - **FR-029**: Widget functionality and configuration MUST preserve compatibility with existing app data: adding, updating, or removing widgets MUST NOT alter or lose existing budget or transaction data.
 - **FR-030**: Opening the Budget widget configuration MUST NOT leave the user on an indefinite black screen or crash the app. If local configuration cannot be loaded, it MUST show a localized error screen with a close action instead of a blank black screen.
-- **FR-031**: When either widget type is resized to any size supported by the launcher, its content MUST scale to fit the available widget area and remain centered horizontally and vertically. For the Budget fuel-gauge representation, the entire semicircular dial, including tick marks and needle/indicator, MUST stay fully inside the widget bounds without clipping.
+- **FR-031**: When any CheapCheap widget is resized to any size supported by the launcher, its content MUST scale to fit the available widget area and remain centered horizontally and vertically. For the Budget fuel-gauge representation, the entire semicircular dial, including tick marks and needle/indicator, MUST stay fully inside the widget bounds without clipping.
+- **FR-032**: The app MUST provide a Month balance widget variant that shows the current month balance together with a visible "+" action; tapping the balance MUST open the monthly home view, and tapping "+" MUST open the existing "Add expense" form with the current month preselected.
+- **FR-033**: The app MUST provide a tiny quick-add widget sized for a 1×1 launcher cell that shows one large centered "+" icon and no visible text, exposes a localized accessibility description naming the "Add expense" action in English and Italian, and when tapped opens the existing "Add expense" form directly with the current month preselected.
+- **FR-034**: Every CheapCheap widget entry offered in the device's widget chooser MUST display a representative preview before placement, using realistic sample values that match the widget's real layout (including the "+" action on the quick-add balance variant and the Budget visual style), localized in English and Italian and adapted to light/dark appearance; previews MUST NOT expose real user financial data.
+- **FR-035**: Both Month balance widget variants MUST emphasize the balance sign: positive values use green styling, an explicit "+" sign, and an upward directional icon; negative values use red styling, an explicit "−" sign, and a downward directional icon; zero is neutral with no sign or direction icon. Emphasis MUST NOT rely on color alone, MUST use accessible contrast in light and dark appearance, and the accessibility description MUST announce whether the balance is positive, negative, or zero.
 
 ### Key Entities *(include if feature involves data)*
 
 - **Month balance**: A derived value for the current calendar month equal to total income minus total expenses, calculated with the app's allocation and refund rules. Not user-edited.
 - **Budget**: An existing user-defined limit with a title, amount, period (monthly or annual), category selection, and enabled state. A Budget widget references exactly one enabled budget.
 - **Budget progress**: A derived view of a budget for its active period, consisting of the spent amount, the limit, the percentage used, and whether the budget is exceeded or has no limit set.
-- **Widget configuration**: The local settings for a widget instance: widget type (Month balance or Budget); for Budget widgets, the referenced budget and selected representation (percentage bar or semicircular fuel-gauge dial with needle/indicator). Each Budget widget configuration references exactly one budget, while several configurations may reference the same budget.
+- **Widget type**: The launcher entries offered by CheapCheap: Month balance, Month balance with quick-add "+", Budget, and the tiny quick-add shortcut. Only Budget widgets require a per-instance configuration; the quick-add widgets open the existing Add expense form rather than editing data themselves.
+- **Widget configuration**: The local settings for a widget instance: widget type (Month balance types or Budget); for Budget widgets, the referenced budget and selected representation (percentage bar or semicircular fuel-gauge dial with needle/indicator). Each Budget widget configuration references exactly one budget, while several configurations may reference the same budget.
 
 ## Success Criteria *(mandatory)*
 
@@ -197,7 +239,11 @@ A user can find widget setup and management inside the app rather than rememberi
 - **SC-010**: In screen-reader verification, 100% of key widget information (month or budget title, amounts, percentage, over-budget or unavailable status) is announced.
 - **SC-011**: Widget operations modify 0 existing transactions, budgets, or unrelated app settings.
 - **SC-012**: In 100% of test runs on the supported Android test device (including Pixel 11/Android 17), adding the Month balance widget succeeds and opening the Budget widget configuration shows the form without black screen or crash; when startup fails it shows the localized error screen with a working close action.
-- **SC-013**: In 100% of tested launcher sizes for both widget types and both Budget representations, content is centered and fully contained within the widget bounds; 0% of tested sizes clip the fuel-gauge semicircle or essential values.
+- **SC-013**: In 100% of tested launcher sizes for all CheapCheap widget entries and both Budget representations, content is centered and fully contained within the widget bounds; 0% of tested sizes clip the fuel-gauge semicircle or essential values.
+- **SC-014**: In 100% of verification runs, touching "+" on the quick-add balance widget or touching the tiny quick-add widget opens the Add expense form with the current month preselected; the quick-add widgets never place or edit a transaction by themselves.
+- **SC-015**: In 100% of widget-chooser checks across all four CheapCheap widget entries, in English and Italian and in light/dark appearance, a representative preview is visible; 0% of previews are blank or display real user financial data.
+- **SC-016**: In 100% of positive/negative/zero balance cases, both Month balance widget variants show the correct color, explicit sign, direction icon (or neutral zero state), sufficient contrast in light/dark appearance, and an accessibility description announcing positive/negative/zero; 0% rely on color alone.
+- **SC-017**: In 100% of checks, the tiny quick-add widget renders as a 1×1 tile with one large centered "+" icon and no visible/clipped text, has accessible contrast in light and dark appearance, exposes the localized "Add expense"/"Aggiungi spesa" accessibility description, and opens the Add expense form on tap.
 
 ## Assumptions
 
@@ -214,6 +260,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - Placing a widget on the home screen displays financial amounts to anyone who can see the unlocked device; masking or hiding amounts on the widget is not part of this initial version.
 - Widgets are read-only displays; adding, editing, or deleting transactions and budgets happens inside the app.
 - Widget setup and configuration are reachable from a Widgets section under the app's Settings.
+- The tiny quick-add widget is a compact 1×1 shortcut with a large centered "+" icon and no visible label; its localized accessibility description names the Add expense action.
 - Exact home-screen cell dimensions and resizing behavior vary by device launcher; widgets must remain readable, centered, and unclipped at the sizes their chooser offers.
 
 ## Out of Scope
@@ -221,7 +268,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - Widgets for iOS, iPadOS, desktop, or web platforms.
 - Interactive actions on widgets such as quickly adding a transaction, editing a budget, or issuing a refund; tapping opens the app.
 - Lock-screen widgets, notification widgets, Wear OS tiles, or live wallpapers.
-- Additional widget types beyond Month balance and Budget (for example category charts, statistics, reminders, or quests).
+- Additional widget types beyond Month balance (including its quick-add variant), Budget, and the tiny quick-add shortcut (for example category charts, statistics, reminders, or quests).
 - Per-widget themes, fonts, or colors; widget-specific currency overrides (the app's active currency is always used).
 - Cloud synchronization or sharing of widget configurations across devices or accounts.
 - Masking, PIN protection, or privacy-mode hiding of amounts on the widget.
