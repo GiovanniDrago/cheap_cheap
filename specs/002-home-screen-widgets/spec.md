@@ -15,6 +15,10 @@
 - Q: When adding a Budget widget from the phone's widget chooser, when should the user choose its budget and visual representation? → A: Configure budget and representation when placing the widget from the widget chooser; editable later in the app's Widgets section.
 - Q: How should the fuel-gauge budget representation look so acceptance checks match the intended style? → A: Semicircular dial with tick marks and a needle/indicator sweeping from empty to full.
 
+### Session 2026-12-29
+
+- Q: When a widget is resized, should its content adapt to the available area and stay centered for both widget types and both Budget representations? → A: Yes — Month balance and Budget (both percentage bar and fuel gauge) must scale their content to fit the available area and remain centered; the fuel-gauge semicircle must always stay fully inside the widget bounds.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Current-month balance on the home screen (Priority: P1)
@@ -33,6 +37,7 @@ A user wants to check how much money is left for the current month without openi
 4. **Given** the account becomes negative for the month, **When** the widget displays, **Then** the negative balance is clearly indicated with a minus sign.
 5. **Given** the calendar moves from one month to the next, **When** the widget refreshes at the new month, **Then** it shows the new month's balance (zero if no entries exist) and the new month label without the user opening the app.
 6. **Given** the Month balance widget is visible, **When** the user taps it, **Then** the app opens on the monthly home view.
+7. **Given** the Month balance widget is displayed, **When** the user resizes it to any supported widget size, **Then** its content scales to fit the available area and remains centered without clipping.
 
 ---
 
@@ -53,6 +58,7 @@ A user wants to keep a specific budget visible on the home screen. They add a Bu
 5. **Given** the selected budget is annual rather than monthly, **When** the widget displays, **Then** its spending and percentage cover the current calendar year; for a monthly budget they cover the current calendar month, consistent with the app.
 6. **Given** the user adds a Budget widget from the device's widget chooser, **When** the widget is being placed, **Then** a configuration step lets the user choose an enabled budget and a visual representation before the widget appears; if the user cancels that step, no widget is placed.
 7. **Given** the user adds a Budget widget on a supported Android device, **When** the configuration step opens, **Then** the form appears without an indefinite black screen or app crash; if the local data cannot be loaded, a localized error state is shown with a way to close it without placing a widget.
+8. **Given** a Budget widget in either the percentage-bar or fuel-gauge representation is displayed, **When** the user resizes it to any supported widget size, **Then** its content scales to fit the available area and remains centered, and the fuel-gauge semicircle remains entirely inside the widget bounds without clipping.
 
 ---
 
@@ -126,6 +132,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - Cancelling the configuration step while placing a Budget widget: no widget is placed and no configuration is stored.
 - Two or more Budget widgets referencing the same budget: all update together from the same data.
 - Long budget titles, very large currency amounts, small widget sizes, and large system font/text scaling: essential information (title, percentage, over-budget status) stays readable; non-essential text may be abbreviated or truncated.
+- Resizing a widget to a larger or smaller supported size: content scales to use the available area while staying horizontally and vertically centered; the fuel-gauge semicircle and essential values remain fully visible inside the widget bounds without clipping.
 - Device restart, app killed, or no network: widgets retain the last saved values and resume automatic updates without user intervention.
 - App language, currency, or theme changes: widget labels, formatting, and legibility adapt accordingly.
 - Screen reader active: month/budget title, amounts, percentage, and over-budget or unavailable state are announced.
@@ -164,7 +171,8 @@ A user can find widget setup and management inside the app rather than rememberi
 - **FR-027**: Each widget MUST expose accessible descriptions for screen readers containing its key information: widget type, month or budget title, relevant amounts, percentage used, and over-budget or unavailable status.
 - **FR-028**: Widgets MUST NOT transmit financial data over the network, log amounts or financial details, or require account credentials; adding, reconfiguring, or removing widgets MUST NOT modify existing transactions or budgets.
 - **FR-029**: Widget functionality and configuration MUST preserve compatibility with existing app data: adding, updating, or removing widgets MUST NOT alter or lose existing budget or transaction data.
-- **FR-030**: Opening the Budget widget configuration MUST NOT leave the user on an indefinite black screen or crash the app. Configuration startup MUST avoid notification/timezone plugin side effects in its isolated Flutter engine, and if local configuration cannot be loaded it MUST show a localized error screen with a close action instead of a blank black screen.
+- **FR-030**: Opening the Budget widget configuration MUST NOT leave the user on an indefinite black screen or crash the app. If local configuration cannot be loaded, it MUST show a localized error screen with a close action instead of a blank black screen.
+- **FR-031**: When either widget type is resized to any size supported by the launcher, its content MUST scale to fit the available widget area and remain centered horizontally and vertically. For the Budget fuel-gauge representation, the entire semicircular dial, including tick marks and needle/indicator, MUST stay fully inside the widget bounds without clipping.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -189,6 +197,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - **SC-010**: In screen-reader verification, 100% of key widget information (month or budget title, amounts, percentage, over-budget or unavailable status) is announced.
 - **SC-011**: Widget operations modify 0 existing transactions, budgets, or unrelated app settings.
 - **SC-012**: In 100% of test runs on the supported Android test device (including Pixel 11/Android 17), adding the Month balance widget succeeds and opening the Budget widget configuration shows the form without black screen or crash; when startup fails it shows the localized error screen with a working close action.
+- **SC-013**: In 100% of tested launcher sizes for both widget types and both Budget representations, content is centered and fully contained within the widget bounds; 0% of tested sizes clip the fuel-gauge semicircle or essential values.
 
 ## Assumptions
 
@@ -205,7 +214,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - Placing a widget on the home screen displays financial amounts to anyone who can see the unlocked device; masking or hiding amounts on the widget is not part of this initial version.
 - Widgets are read-only displays; adding, editing, or deleting transactions and budgets happens inside the app.
 - Widget setup and configuration are reachable from a Widgets section under the app's Settings.
-- Exact home-screen cell dimensions and resizing behavior vary by device launcher; widgets must remain readable at the sizes their chooser offers.
+- Exact home-screen cell dimensions and resizing behavior vary by device launcher; widgets must remain readable, centered, and unclipped at the sizes their chooser offers.
 
 ## Out of Scope
 
