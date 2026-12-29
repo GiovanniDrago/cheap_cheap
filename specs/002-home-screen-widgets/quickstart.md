@@ -94,6 +94,13 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 5. With TalkBack enabled, focus the tiny widget and the "+" affordance and verify the localized Add expense description is announced; tap each and verify the Add expense form opens with the current month preselected.
 6. Verify both quick-add widgets never modify transactions or budgets until the user saves the existing Add expense form; verify the tiny widget has no visible label overflow or clipped plus icon.
 
+## Manual validation — widget-tap launch from cold/background app (FR-036/SC-018)
+
+1. Force-stop CheapCheap, return to the home screen, tap the Month balance widget: verify the app opens on the monthly home view with no black/blank screen; repeat for Month balance with "+" (balance body) and Budget widgets.
+2. Force-stop CheapCheap again, tap the "+" on the Balance with "+" widget and then tap the tiny quick-add shortcut: verify each opens the existing Add expense form with the current month preselected and no black screen.
+3. Open CheapCheap normally, send it to the background, then tap the Month balance and quick-add widgets from the home screen: verify the same destinations appear without black/blank screens.
+4. Re-open the app from its launcher icon after these tests: verify normal startup still works and named in-app navigation (stats/config) is unaffected.
+
 ## Manual validation — responsive sizing and centering (FR-031/SC-013)
 
 1. Place a Month balance widget, a Budget widget with Percentage bar, and a Budget widget with Fuel gauge on a launcher that supports resizing.
@@ -125,7 +132,7 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 
 ## References
 
-- Behavior requirements: [spec.md](./spec.md) (FR-001 to FR-035, SC-001 to SC-017)
+- Behavior requirements: [spec.md](./spec.md) (FR-001 to FR-036, SC-001 to SC-018)
 - Design decisions and dependency research: [research.md](./research.md)
 - Implementation plan and source layout: [plan.md](./plan.md)
 - Native/Flutter contract: [contracts/home-widget-contract.md](./contracts/home-widget-contract.md)

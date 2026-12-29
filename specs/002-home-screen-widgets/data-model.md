@@ -124,6 +124,7 @@ Native providers read the snapshot and the device's local date:
 | Config flow opening | local configuration startup fails | Localized error screen with Close action; activity result remains cancelled; no config written; new widget not placed |
 | App pin request | user confirms pin from in-app Widgets screen | `widget.budget.pendingConfig` holds config; on next resume assigned to new unconfigured widget key and cleared |
 | Placed budget widget | removed from home screen | Instance config key deleted; other instances unaffected |
+| App cold/background launch | user taps a widget (balance, balance "+", tiny quick-add, budget) | Flutter deep linking is disabled; `MainShell` is the explicit initial route, then `home_widget` launch URI routes to monthly home / Add expense / budget stats without black screen |
 
 ## Invariants
 

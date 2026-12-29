@@ -227,6 +227,24 @@ The snapshot is saved as a single string key (`widget.snapshot.v1`) through `hom
 - *Reuse theme `primary` as positive color*: rejected; several app themes use non-green primaries, which would not communicate positive/negative as requested or contrast consistently.
 - *Compute sign/formatting in Kotlin*: rejected; duplicates formatting rules and risks divergence from the Dart domain/snapshot layer.
 
+### D14 — Disable Flutter deep-link interception for widget launch URIs
+
+**Finding**: On test.6, tapping a widget (quick-add "+" or Month balance) opened the main app but left it on a black screen, while launching normally from the app icon worked. The widget PendingIntent created by `HomeWidgetLaunchIntent.getActivity` sets `Intent.action = es.antonborri.home_widget.action.LAUNCH` and `Intent.data = cheapcheap://widget/...`. Flutter's Android embedding enables deep-link handling by default (`FlutterActivityLaunchConfigs.deepLinkEnabled` defaults `true` when `flutter_deeplinking_enabled` metadata is absent). `FlutterActivityAndFragmentDelegate.maybeGetInitialRouteFromIntent` therefore treats the widget URI as the Flutter initial route (`cheapcheap://widget/balance` or `cheapcheap://widget/add-expense`). `CheapCheapApp`'s `MaterialApp` has a `home` and `onGenerateRoute` (`AppRouter.onGenerateRoute`) that throws `StateError('Unknown route: ...')` for unknown routes, so the first frame fails and the app stays on the black launch window. Normal launcher-icon launches have no data URI and use the default `/` route, so they work.
+
+**Decision**:
+- Add `<meta-data android:name="flutter_deeplinking_enabled" android:value="false" />` to `MainActivity` in `AndroidManifest.xml` (and to `WidgetConfigurationActivity` for consistency) so Flutter does not derive an initial route from widget intent data. `home_widget` remains the sole owner of widget launch URI delivery (`initialLaunchUri()`/`launchUris`), and Dart routes the app after the first frame as already implemented.
+- Make `CheapCheapApp` explicitly supply `onGenerateInitialRoutes` that always builds the `MainShell` home route; keep named routes via `onGenerateRoute` for in-app navigation. This guarantees a malformed/unknown platform initial route cannot throw or leave a blank/black screen.
+- Add regression coverage: AndroidManifest metadata assertion in `test/widget/widget_launch_test.dart`; Flutter widget tests in `test/widget/app_launch_test.dart` that pump `CheapCheapApp` with a `FakeWidgetBridge` initial URI for balance, add-expense, and malformed/unknown widget data and verify home/Add expense UI renders; extend quickstart with cold/background widget-tap checks (including normal launcher-icon startup).
+- Keep no change to the widget snapshot/config schema; this is native launch/metadata + initial-route handling only.
+
+**Rationale**: Flutter's automatic deep linking is incompatible with `home_widget`'s custom scheme URI because the app already handles widget taps through the plugin and has no named route matching `cheapcheap://widget/...`. Disabling deep linking at the Activity metadata level prevents the failing initial route before Dart starts; explicit `onGenerateInitialRoutes` provides defense-in-depth if any other intent data reaches the app.
+
+**Alternatives considered**:
+- *Add `cheapcheap://widget/...` routes to Flutter's Navigator*: rejected; duplicates the existing `home_widget` launch pipeline, makes cold-start routing depend on two mechanisms, and still risks black screens for malformed/unexpected intents.
+- *Remove the URI data from PendingIntents and use extras only*: rejected; breaks `home_widget` launch URI decoding and would require replacing the plugin's launch integration.
+- *Only override `shouldHandleDeeplinking()` in `MainActivity.kt`*: works but is less visible than manifest metadata; metadata is the documented Flutter configuration and is easy to assert in tests. (Metadata plus explicit initial-route handling is preferred.)
+- *Catch/ignore route errors in `AppRouter.onGenerateRoute` only*: rejected; the engine's initial route would still be an invalid URL-like route rather than `/`, and the failure occurs during app startup before normal navigation.
+
 ## Open questions
 
 None. All technical unknowns are resolved; no `NEEDS CLARIFICATION` items remain.

@@ -22,12 +22,13 @@ Provider metadata rules:
 - Sizes: balance and balance-quick-add widgets support compact 2x1 and wider/taller resizes; budget widget minimum compact 2x2 with wide/expanded variants selectable from `AppWidgetManager` options; tiny quick-add is a 1×1 tile. Essential values remain visible; long title truncates with ellipsis.
 - Previews: each provider info XML sets `android:previewLayout` to a dedicated static preview layout (`widget_balance_preview.xml`, `widget_balance_quick_add_preview.xml`, `widget_budget_preview.xml`, `widget_quick_add_preview.xml`) and `android:previewImage` to a static fallback drawable for hosts that do not support `previewLayout` (API 30). Preview layouts use visible rounded/opaque backgrounds, sample values/progress/plus icons, ARB-generated localized sample strings, and light/dark resource colors; they never read the snapshot or real user data. Budget preview shows the default percentage-bar style with sample values.
 - `WidgetConfigurationActivity` is declared with `APPWIDGET_CONFIGURE` intent filter, `android:exported="true"`, and the same Flutter embedding config/theme pattern as `MainActivity`.
+- Both `MainActivity` and `WidgetConfigurationActivity` declare `<meta-data android:name="flutter_deeplinking_enabled" android:value="false" />` so Flutter does not turn `home_widget` widget-launch data URIs into Flutter Navigator initial routes.
 
 ## 2. Dart entry points
 
 | Entry point | File/constraint | Behavior |
 |---|---|---|
-| `main()` | `lib/main.dart` | Normal app startup; after `AppState.create`, starts `WidgetSyncService` (initial sync + listener) and widget launch listener. Initializes Supabase/notifications as today. |
+| `main()` | `lib/main.dart` | Normal app startup; after `AppState.create`, starts `WidgetSyncService` (initial sync + listener) and widget launch listener. Initializes Supabase/notifications as today. `CheapCheapApp` explicitly generates the `MainShell` initial route regardless of platform route data; widget navigation is performed only after the first frame by `HomeWidgetBridge.initialLaunchUri()`/`launchUris`. |
 | `configureMain()` | Top-level `@pragma('vm:entry-point')` function in `lib/main.dart` delegating to `runWidgetConfigurationApp()` in `lib/widget/widget_configure_main.dart` | Calls `WidgetsFlutterBinding.ensureInitialized()`, then resolves `HomeWidget.initiallyLaunchedFromHomeWidgetConfigure()`. If no widget ID is returned, exits safely. Otherwise loads local `AppState` with notification/reminder syncing skipped (`AppState.create(syncNotifications: false)`, no Supabase initialization), shows the localized `BudgetWidgetConfigForm` for that `appWidgetId`, and completes via Save/Cancel flow. Startup failures are caught and show a localized error screen with a Close action instead of a black screen; the activity result remains cancelled and no widget is placed. |
 
 ## 3. Storage keys (all in `HomeWidgetPreferences`)
@@ -153,6 +154,7 @@ Theme palette selection:
   - `cheapcheap://widget/add-expense` -> pop to root, select home tab, and push the existing `ExpenseFormScreen` via `AppRouter.showExpenseForm(initialMonth: DateTime.now())` (current month preselected). Used by the balance-with-"+" button and tiny quick-add widget.
 - `WidgetLaunch` decodes `balance`, `budget`, and `add-expense`; unknown/malformed URIs are ignored safely.
 - `HomeWidget.launches` is subscribed once at app root with a navigator key; handles initial and subsequent clicks.
+- Flutter automatic Android deep linking is disabled via `flutter_deeplinking_enabled=false`; `CheapCheapApp` sets `onGenerateInitialRoutes` to always start on `MainShell` and never throws for an invalid platform initial route. Thus widget taps from cold or background state reach the intended destination per FR-036/SC-018 without a black screen; normal launcher-icon launch remains unchanged.
 
 ## 10. Localization, theme, accessibility verification contract
 
@@ -171,6 +173,8 @@ Theme palette selection:
 | Config corrupt/missing | Budget widget shows not-configured state; editable in app |
 | Configuration startup fails | Localized error screen with Close action; activity result remains `RESULT_CANCELED`; no config written; new widget not placed |
 | Widget resized | Provider rebuilds views/bitmaps from new app-widget options; content scales and stays centered; gauge/bar remain unclipped |
+| Widget tap from cold/background app | Flutter deep linking is disabled; `home_widget` delivers URI after first frame and app navigates to monthly home / Add expense / budget stats without black screen |
+| Unknown/invalid platform initial route | Explicit `onGenerateInitialRoutes` opens `MainShell` home instead of throwing or showing black screen |
 | Budget disabled/deleted | Unavailable state; no stale values; can select another |
 | Exact alarm permission absent | Plugin uses inexact alarms; periodic 30-min update covers; no crash |
 | Launcher cannot pin | Show instructions for adding from launcher (config activity) |
