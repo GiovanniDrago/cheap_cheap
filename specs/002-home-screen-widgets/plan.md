@@ -26,7 +26,7 @@ The implementation uses `home_widget ^0.11.0` as the Flutter-to-Android bridge a
 
 **Performance Goals**: App changes reflected on widgets within 60 seconds (implementation target: immediate local broadcast, typically < a few seconds); snapshot rebuild under ~100 ms for typical data; native widget update renders from cached snapshot in < 300 ms with no Flutter engine startup; widget reads no network and starts no background Dart isolate.
 
-**Constraints**: Offline-first and no account/network required; single domain layer for financial calculations (no budget/balance math in Kotlin); no hardcoded user-facing strings (both ARB files, Android chooser labels generated from ARB); Android-only platform metadata; existing persisted app data formats unchanged; no logs of amounts/financial data; exact alarm permission (`SCHEDULE_EXACT_ALARM`) already declared, inexact fallback accepted; no Compose/Glance widgets introduced in app module; code, comments, docs, tests in English.
+**Constraints**: Offline-first and no account/network required; single domain layer for financial calculations (no budget/balance math in Kotlin); no hardcoded user-facing strings (both ARB files, Android chooser labels generated from ARB); Android-only platform metadata; existing persisted app data formats unchanged; no logs of amounts/financial data; exact alarm permission (`SCHEDULE_EXACT_ALARM`) already declared, inexact fallback accepted; no Compose/Glance widgets introduced in app module; test APKs are manual, artifact-only GitHub Actions builds with no tag/release writes; code, comments, docs, tests in English.
 
 **Scale/Scope**: 2 widget providers (1 balance, 1 budget, multiple budget instances), 1 configurable FlutterActivity + `configureMain` entrypoint, 1 Settings entry + `WidgetsScreen` + shared budget widget config form, 1 snapshot builder + shared finance calculator, 2 JSON contracts in `HomeWidgetPreferences`; snapshot horizon 25 months / 3 years; typical local data sizes (dozens of transactions, several budgets).
 
@@ -67,6 +67,15 @@ specs/002-home-screen-widgets/
 ### Source Code (repository root)
 
 ```text
+.github/
+└── workflows/
+    ├── android-release-build.yml          # existing stable release pipeline (unchanged)
+    ├── flutter-check.yml                  # existing analyze/test CI (unchanged)
+    └── android-test-build.yml             # NEW manual artifact-only test APK workflow
+
+android/
+└── gradle.properties                     # lower Gradle/Kotlin daemon memory limits for reliable builds
+
 lib/
 ├── main.dart                              #  widget sync/launch init + @pragma('vm:entry-point') configureMain entrypoint
 ├── app.dart                               # root navigator key, shared theme builder, widget launch routing hook
@@ -140,6 +149,7 @@ Full trade-offs are recorded in [research.md](./research.md); the external inter
 6. **Tap routing**: `home_widget` launch URIs `cheapcheap://widget/balance` and `cheapcheap://widget/budget?widgetId=<id>` with `MainActivity` `LAUNCH` intent filter; balance opens monthly home, budget opens `BudgetStatsScreen` when the referenced budget is enabled, otherwise home.
 7. **Theme/localization/accessibility**: Extract shared theme builder to produce light/dark palettes in snapshot; add all strings to both ARB files, generate Android widget chooser labels from ARB via `tool/sync_widget_strings.dart` and verify parity in tests; root widget `contentDescription` uses snapshot accessibility text; over-budget state includes warning icon/text, not color alone.
 8. **Tests**: Dart unit tests cover financial parity, period horizon/rollover, disabled/deleted budgets, no-limit, exactly-100% vs over-budget, localization/currency/theme; widget tests cover Widgets screen/config form/empty/cancel/accessibility with a fake bridge; manual quickstart covers native layouts, launcher config/pinning, reboot, alarms, TalkBack, and offline behavior.
+9. **Test artifact workflow**: Add `.github/workflows/android-test-build.yml` as a manual `workflow_dispatch` workflow with `contents: read` permissions only. It runs analyze/tests, computes a test version above the latest `vX.Y.Z` tag, builds an arm64 release-signed APK using existing keystore secrets, and uploads it with `actions/upload-artifact@v4` (14-day retention). It never creates tags, releases, or modifies the latest release. Lower Gradle/Kotlin memory limits in `android/gradle.properties` so CI and local builds stay within moderate RAM.
 
 ## Complexity Tracking
 

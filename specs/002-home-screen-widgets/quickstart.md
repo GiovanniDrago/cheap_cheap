@@ -27,6 +27,16 @@ Expected outcome:
 - All existing tests pass, including the new unit tests for the shared finance calculator and widget snapshot builder, widget tests for the Widgets screen and budget configuration form, and the ARB/Android widget label parity test.
 - No `NEEDS CLARIFICATION` or hardcoded user-facing strings in code; all new strings exist in both `app_en.arb` and `app_it.arb`.
 
+## Downloading a test build from GitHub Actions (artifact-only)
+
+The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) produces a temporary arm64 test APK without creating tags or changing any GitHub release:
+
+1. Push the branch to GitHub, open the repository's **Actions** tab, select **Android Test Build**, and choose **Run workflow** for the desired branch.
+2. Wait for `flutter analyze`, `flutter test`, and the arm64 release-signed build to finish.
+3. Download the artifact named `cheapcheap-test-<run_number>` from the run summary and extract `cheapcheap-<version>-test.<run_number>-arm64.apk`.
+4. Install it on an arm64 Android phone. The test build uses the latest `vX.Y.Z` release tag to derive the next patch version and version code (for example above `v2.4.0` it builds `2.4.1-test.<run>` with code `20401`), so with the same release signing key it can update the existing app while keeping local data; the next official patch release can replace it.
+5. If the keystore secrets are missing or the workflow fails, inspect the workflow logs before downloading; no release assets are affected by a failed test build.
+
 ## Manual validation — Month balance widget
 
 1. Install a debug/release build on the emulator (`flutter run`).
