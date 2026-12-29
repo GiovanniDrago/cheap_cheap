@@ -52,6 +52,7 @@ A user wants to keep a specific budget visible on the home screen. They add a Bu
 4. **Given** spending equals the budget limit exactly (100%), **When** the widget displays, **Then** the bar is full and shows 100% without the red over-budget alarm state.
 5. **Given** the selected budget is annual rather than monthly, **When** the widget displays, **Then** its spending and percentage cover the current calendar year; for a monthly budget they cover the current calendar month, consistent with the app.
 6. **Given** the user adds a Budget widget from the device's widget chooser, **When** the widget is being placed, **Then** a configuration step lets the user choose an enabled budget and a visual representation before the widget appears; if the user cancels that step, no widget is placed.
+7. **Given** the user adds a Budget widget on a supported Android device, **When** the configuration step opens, **Then** the form appears without an indefinite black screen or app crash; if the local data cannot be loaded, a localized error state is shown with a way to close it without placing a widget.
 
 ---
 
@@ -128,6 +129,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - Device restart, app killed, or no network: widgets retain the last saved values and resume automatic updates without user intervention.
 - App language, currency, or theme changes: widget labels, formatting, and legibility adapt accordingly.
 - Screen reader active: month/budget title, amounts, percentage, and over-budget or unavailable state are announced.
+- Adding or configuring a widget fails to load local data: the app MUST NOT crash or stay on an indefinite black screen; the Budget configuration shows a localized error state with a close action and does not place the widget.
 
 ## Requirements *(mandatory)*
 
@@ -162,6 +164,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - **FR-027**: Each widget MUST expose accessible descriptions for screen readers containing its key information: widget type, month or budget title, relevant amounts, percentage used, and over-budget or unavailable status.
 - **FR-028**: Widgets MUST NOT transmit financial data over the network, log amounts or financial details, or require account credentials; adding, reconfiguring, or removing widgets MUST NOT modify existing transactions or budgets.
 - **FR-029**: Widget functionality and configuration MUST preserve compatibility with existing app data: adding, updating, or removing widgets MUST NOT alter or lose existing budget or transaction data.
+- **FR-030**: Opening the Budget widget configuration MUST NOT leave the user on an indefinite black screen or crash the app. Configuration startup MUST avoid notification/timezone plugin side effects in its isolated Flutter engine, and if local configuration cannot be loaded it MUST show a localized error screen with a close action instead of a blank black screen.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -185,6 +188,7 @@ A user can find widget setup and management inside the app rather than rememberi
 - **SC-009**: All widget text appears correctly in both English and Italian, and in both light and dark appearance; 0 essential values (budget title, percentage, over-budget status) are clipped at any widget size offered by the device.
 - **SC-010**: In screen-reader verification, 100% of key widget information (month or budget title, amounts, percentage, over-budget or unavailable status) is announced.
 - **SC-011**: Widget operations modify 0 existing transactions, budgets, or unrelated app settings.
+- **SC-012**: In 100% of test runs on the supported Android test device (including Pixel 11/Android 17), adding the Month balance widget succeeds and opening the Budget widget configuration shows the form without black screen or crash; when startup fails it shows the localized error screen with a working close action.
 
 ## Assumptions
 

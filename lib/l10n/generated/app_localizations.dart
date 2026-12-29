@@ -1400,6 +1400,12 @@ abstract class AppLocalizations {
   /// **'Could not save the widget configuration. Please try again.'**
   String get widgetSaveError;
 
+  /// No description provided for @widgetConfigLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the widget configuration. Please try again.'**
+  String get widgetConfigLoadError;
+
   /// Accessibility label for the month balance widget
   ///
   /// In en, this message translates to:

@@ -216,6 +216,7 @@
   "widgetPeriodAnnual": "Annual",
   "widgetPlaceholder": "—",
   "widgetSaveError": "Could not save the widget configuration. Please try again.",
+  "widgetConfigLoadError": "Could not open the widget configuration. Please try again.",
   "widgetBalanceA11y": "Month balance for {month}: {amount}",
   "@widgetBalanceA11y": {
     "description": "Accessibility label for the month balance widget",

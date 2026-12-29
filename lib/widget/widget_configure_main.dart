@@ -14,30 +14,37 @@ import 'package:provider/provider.dart';
 /// (`configureMain` in `lib/main.dart`).
 Future<void> runWidgetConfigurationApp() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting();
-  const bridge = HomeWidgetBridge();
-  final widgetId = await bridge.initiallyLaunchedWidgetId();
-  if (widgetId == null) {
-    SystemNavigator.pop();
-    return;
-  }
+  try {
+    await initializeDateFormatting();
+    const bridge = HomeWidgetBridge();
+    final widgetId = await bridge.initiallyLaunchedWidgetId();
+    if (widgetId == null) {
+      SystemNavigator.pop();
+      return;
+    }
 
-  final state = await AppState.create();
-  final initialConfiguration = await bridge.readBudgetConfig(widgetId);
-  final syncService = WidgetSyncService(state: state, bridge: bridge);
-  await syncService.syncNow();
+    // The configuration isolate only needs local data; skip notification
+    // rescheduling so it does not depend on notification/timezone plugins.
+    final state = await AppState.create(syncNotifications: false);
+    final initialConfiguration = await bridge.readBudgetConfig(widgetId);
+    final syncService = WidgetSyncService(state: state, bridge: bridge);
 
-  runApp(
-    ChangeNotifierProvider<AppState>.value(
-      value: state,
-      child: _WidgetConfigurationApp(
-        bridge: bridge,
-        widgetId: widgetId,
-        initialConfiguration: initialConfiguration,
-        syncService: syncService,
+    runApp(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: _WidgetConfigurationApp(
+          bridge: bridge,
+          widgetId: widgetId,
+          initialConfiguration: initialConfiguration,
+          syncService: syncService,
+        ),
       ),
-    ),
-  );
+    );
+  } on Object catch (error, stackTrace) {
+    debugPrint('Widget configuration startup failed: ${error.runtimeType}');
+    debugPrintStack(stackTrace: stackTrace);
+    runApp(const _WidgetConfigurationErrorApp());
+  }
 }
 
 class _WidgetConfigurationApp extends StatelessWidget {
@@ -79,6 +86,45 @@ class _WidgetConfigurationApp extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _WidgetConfigurationErrorApp extends StatelessWidget {
+  const _WidgetConfigurationErrorApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: Builder(
+        builder: (context) {
+          final strings = AppLocalizations.of(context)!;
+          return Scaffold(
+            appBar: AppBar(title: Text(strings.widgetConfigTitle)),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  strings.widgetConfigLoadError,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+            bottomNavigationBar: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton(
+                  onPressed: () => SystemNavigator.pop(),
+                  child: Text(strings.close),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

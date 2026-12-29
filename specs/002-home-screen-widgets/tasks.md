@@ -175,6 +175,20 @@ Single Flutter project: Dart code under `lib/`, tests under `test/`, native Andr
 
 ---
 
+## Phase 9: Fix Manual Validation Findings (Budget Widget Configuration)
+
+**Purpose**: Fix the Pixel 11/Android 17 validation finding: the Month balance widget works, while adding the Budget widget opens a black screen and crashes the app when `WidgetConfigurationActivity` starts.
+
+- [X] T047 Triage Pixel 11 report (`Month balance` works, `Budget` configuration black screen/crash), inspect `WidgetConfigurationActivity`/`configureMain` startup path, and record root-cause hardening in `research.md` D9
+- [X] T048 Add `syncNotifications` option to `AppState.create` in `lib/state/app_state.dart` (skip reminder/notification and timezone plugin work for the configuration isolate) and cover it with `test/state/app_state_config_startup_test.dart`
+- [X] T049 Harden `lib/widget/widget_configure_main.dart`: load configuration state with `syncNotifications: false`, remove pre-first-frame snapshot sync, wrap startup in try/catch with localized `widgetConfigLoadError` fallback screen and close action; add ARB keys in `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb` and regenerate localizations
+- [ ] T050 Rebuild via `Android Test Build` (push fix), verify new test artifact versionCode/signature, and update `/mnt/shared/debian/cheap_cheap/` + rolling pre-release `test-latest`
+- [ ] T051 Re-test the new test APK on Pixel 11: Balance widget still works, adding Budget widget opens the configuration form without black screen/crash, save/cancel work, and place/configure a Budget widget end-to-end
+
+**Checkpoint**: Budget widget placement/configuration works on the Pixel 11 without crash; regression recorded in PR.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies

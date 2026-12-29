@@ -144,6 +144,18 @@ The snapshot is saved as a single string key (`widget.snapshot.v1`) through `hom
 **Alternatives considered**:
 - *Instrumented/Robolectric tests for RemoteViews*: possible but adds Android test infrastructure and does not improve financial correctness coverage; manual emulator checklist suffices for this feature's native surface. Can be added later if regressions appear.
 
+### D9 — Harden Budget widget configuration startup after Pixel 11 validation
+
+**Finding**: Manual validation on Pixel 11/Android 17 showed the Month balance widget works, while adding the Budget widget produced an indefinite black screen and app crash when Android launched `WidgetConfigurationActivity` (`configureMain`).
+
+**Decision**: Isolate configuration startup from unrelated plugin side effects and make failures visible:
+- add `syncNotifications: false` to `AppState.create` and skip `_syncReminders`/`_syncExpenseReminders` in the configuration isolate (those paths touch notification/timezone plugins that are initialized only by the main app, and `timezone`'s `tz.local` is a late variable before `initializeTimeZones()`);
+- remove the `WidgetSyncService.syncNow()` call before the first frame in `runWidgetConfigurationApp` (it is not needed to render the form and only adds platform-channel work before UI);
+- wrap configuration startup in try/catch and show a localized error screen (`widgetConfigLoadError`) with a close action instead of a black screen;
+- keep the provider update and snapshot sync after Save, and cover the notification skip path with a unit test.
+
+**Rationale**: An exception in `configureMain` before `runApp` leaves the FlutterActivity on its splash/black window. The configuration engine must only load local state and render the form; notification scheduling belongs to the main app lifecycle.
+
 ## Open questions
 
 None. All technical unknowns are resolved; no `NEEDS CLARIFICATION` items remain.

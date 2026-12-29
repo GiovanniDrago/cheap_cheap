@@ -53,7 +53,7 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 
 1. Enable a monthly budget with a limit and category filter (or all categories), with known spending. Also enable an annual budget with known spending.
 2. Long-press home screen → Widgets → CheapCheap → add **Budget**.
-3. Verify the configuration screen opens before placement. Confirm the enabled budgets list shows title, limit, and period; verify existing disabled budgets are not selectable.
+3. Verify the configuration screen opens promptly before placement, with no indefinite black screen or app crash (Pixel 11/Android 17 regression). Confirm the enabled budgets list shows title, limit, and period; verify existing disabled budgets are not selectable. If configuration startup fails, a localized error message with a Close action must appear instead of a black screen.
 4. Select the monthly budget and **Percentage bar**, then Save.
 5. Verify the widget shows the budget title, spent, limit, percentage, and bar fill matching the Budgets screen (for example 120 of 300 → 40%).
 6. Add/edit/delete/refund a transaction affecting the budget, and edit the budget limit/category/period; verify the widget updates within 60 seconds.

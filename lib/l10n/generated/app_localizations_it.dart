@@ -682,6 +682,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Impossibile salvare la configurazione del widget. Riprova.';
 
   @override
+  String get widgetConfigLoadError =>
+      'Impossibile aprire la configurazione del widget. Riprova.';
+
+  @override
   String widgetBalanceA11y(String month, String amount) {
     return 'Saldo del mese per $month: $amount';
   }

@@ -54,14 +54,17 @@ class AppState extends ChangeNotifier {
   bool get isSignedIn => _supabaseService?.isSignedIn ?? false;
   SupabaseService? get supabaseService => _supabaseService;
 
-  static Future<AppState> create({SupabaseService? supabaseService}) async {
+  static Future<AppState> create({
+    SupabaseService? supabaseService,
+    bool syncNotifications = true,
+  }) async {
     final storage = await StorageService.create();
     final state = AppState._(storage, supabaseService: supabaseService);
-    await state._load();
+    await state._load(syncNotifications: syncNotifications);
     return state;
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool syncNotifications = true}) async {
     final categoryList = _storage.readJsonList(AppConfig.keyCategories);
     categories = categoryList == null
         ? [...defaultCategories]
@@ -91,8 +94,10 @@ class AppState extends ChangeNotifier {
     settings = settingsJson == null
         ? Settings()
         : Settings.fromJson(settingsJson);
-    await _syncReminders();
-    await _syncExpenseReminders();
+    if (syncNotifications) {
+      await _syncReminders();
+      await _syncExpenseReminders();
+    }
 
     final questJson = _storage.readJson(AppConfig.keyQuestProgress);
     if (questJson != null) {

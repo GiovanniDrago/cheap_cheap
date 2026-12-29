@@ -216,6 +216,7 @@
   "widgetPeriodAnnual": "Annuale",
   "widgetPlaceholder": "—",
   "widgetSaveError": "Impossibile salvare la configurazione del widget. Riprova.",
+  "widgetConfigLoadError": "Impossibile aprire la configurazione del widget. Riprova.",
   "widgetBalanceA11y": "Saldo del mese per {month}: {amount}",
   "widgetBudgetA11y": "{title}: {spent} spesi su {limit}, {percent} utilizzato",
   "widgetBudgetOverA11y": "{title}: budget superato, {spent} spesi su {limit}, {percent} utilizzato",
