@@ -310,3 +310,14 @@ With multiple developers after Foundational:
 - T046 completed: the test-build workflow (artifact + rolling pre-release `test-latest`) and lower Gradle/Kotlin memory limits are in place; `.github/workflows/android-release-build.yml` was not modified by this feature.
 - T047–T050 completed: Pixel 11 reported Budget widget configuration black screen/crash while Month balance worked. Configuration startup now skips notification/timezone sync (`AppState.create(syncNotifications: false)`), avoids pre-first-frame snapshot sync, and falls back to a localized error screen. Run 52517434571 succeeded and delivered `CheapCheap-2.4.1-test.4-arm64.apk` (versionCode 204012, SHA-256 `c5a4a5f72f65b58dd198270baafbcc6b0715614d77620a0432f24556c4fcb2a6`) to `/mnt/shared/debian/cheap_cheap/` and pre-release `test-latest`.
 - T051 remains open pending Pixel 11 re-test of test.4; if the crash persists, capture the crash logcat (`adb logcat -b crash`) to identify the remaining native/Dart exception.
+
+---
+
+## Phase 10: Convergence
+
+**Purpose**: Close the remaining FR-031/SC-013 responsive sizing, centering, and gauge-bounds gaps found against the current implementation after the Pixel 11 resize report.
+
+- [ ] T052 Fix `android/app/src/main/kotlin/com/takasu/cheapcheap/widget/BudgetGaugeRenderer.kt` gauge geometry with a safe inset derived from stroke width/padding and radius/center computed from the actual bitmap content bounds so the entire semicircular arc, tick marks, needle, and hub stay inside the widget at every size per FR-031, SC-013, US2/AC8 (contradicts)
+- [ ] T053 Update `android/app/src/main/res/layout/widget_balance.xml`, `android/app/src/main/res/layout/widget_budget.xml`, and `android/app/src/main/res/layout/widget_budget_wide.xml` to centered responsive content containers that scale/adapt text, bar, and gauge to the available widget area instead of top-left fixed stacking per FR-031, SC-013, US1/AC7, US2/AC8, plan decision 11 (partial)
+- [ ] T054 Update `android/app/src/main/kotlin/com/takasu/cheapcheap/widget/BalanceWidgetProvider.kt`, `android/app/src/main/kotlin/com/takasu/cheapcheap/widget/BudgetWidgetProvider.kt`, and shared `WidgetRenderers.kt` helpers to read current `AppWidgetManager` options (min/max width and height, plus API 31+ sizes when available), handle `onAppWidgetOptionsChanged`, and rebuild/update views and bitmaps using actual content dimensions for resize and centering per FR-031, SC-013, plan D10 (partial)
+- [ ] T055 Validate the updated quickstart responsive sizing/centering scenarios on Pixel 11 after building the fix: both widgets and both Budget representations scale and remain centered at compact, wide, tall, and large sizes, and the fuel-gauge semicircle is never clipped; record outcomes per FR-031, SC-013, plan D10 (missing)
