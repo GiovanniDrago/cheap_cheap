@@ -156,6 +156,24 @@ The snapshot is saved as a single string key (`widget.snapshot.v1`) through `hom
 
 **Rationale**: An exception in `configureMain` before `runApp` leaves the FlutterActivity on its splash/black window. The configuration engine must only load local state and render the form; notification scheduling belongs to the main app lifecycle.
 
+### D10 — Responsive widget layout and unclipped gauge bounds (Pixel 11 validation)
+
+**Finding**: On Pixel 11, adding a Budget widget with the fuel-gauge representation showed the semicircular dial clipped by the widget boundary; resizing the widget to a larger launcher area left the content compressed in the top-left instead of scaling and centering. The current layouts use top-aligned `LinearLayout` roots with fixed child sizes, the providers size bitmaps only from `OPTION_APPWIDGET_MIN_WIDTH` (ignoring height and resize options), and `BudgetGaugeRenderer` places the arc center near the bottom edge with radius calculated without reserving stroke width, so the arc/ticks/needle can extend outside the bitmap.
+
+**Decision**:
+- Use centered content containers in `widget_balance.xml`, `widget_budget.xml`, and `widget_budget_wide.xml` (`gravity="center"` / centered wrapper) so content is centered both horizontally and vertically at every widget size; avoid top-left child stacking and allow width/height to adapt to the launcher cell.
+- In `BalanceWidgetProvider` and `BudgetWidgetProvider`, read the current options from `AppWidgetManager.getAppWidgetOptions(widgetId)` (min/max width and height, and API 31+ size options when present) and handle `onAppWidgetOptionsChanged` to rebuild/update views and bitmaps for the new dimensions rather than relying on stale layout sizes.
+- In `BudgetGaugeRenderer.renderGauge`, derive a safe inset from stroke width and padding, compute the center and radius from the actual bitmap content bounds (accounting for the semicircle height and bottom baseline), and keep the arc, tick marks, hub, and needle inside the bitmap; `ImageView` uses `fitCenter` inside the centered content box. The percentage bar similarly renders against the available content width.
+- Validate resize behavior for both widget types and both Budget representations at compact, wide, tall, and large sizes on the device, per quickstart FR-031/SC-013 steps.
+
+**Rationale**: Android `RemoteViews` layouts are fixed XML resources and bitmap widgets are pre-rendered; without explicit centered containers, resize option handling, and inset-aware canvas geometry, content stays top-left and the gauge is clipped at small sizes. This preserves the existing snapshot schema, offline behavior, and native presentation-only boundary while meeting FR-031/SC-013.
+
+**Alternatives considered**:
+- *Rely only on `scaleType="fitCenter"` with a fixed-size bitmap*: rejected; it can letterbox/scale a bitmap whose aspect ratio or geometry still overflows, and does not fix top-left text/content alignment on resize.
+- *Use a fixed gauge height and ignore widget height options*: rejected; large or tall resized widgets still look top-aligned and small widgets still clip.
+- *Move gauge rendering to a Flutter/Glance widget*: rejected; earlier decisions keep XML `RemoteViews` widgets for immediate rendering without an engine, and the fix is geometric/layout-only.
+- *Add new persisted layout preferences*: rejected; sizing is derived from launcher options at render time and should not change data contracts.
+
 ## Open questions
 
 None. All technical unknowns are resolved; no `NEEDS CLARIFICATION` items remain.

@@ -24,7 +24,7 @@ Provider metadata rules:
 | Entry point | File/constraint | Behavior |
 |---|---|---|
 | `main()` | `lib/main.dart` | Normal app startup; after `AppState.create`, starts `WidgetSyncService` (initial sync + listener) and widget launch listener. Initializes Supabase/notifications as today. |
-| `configureMain()` | `lib/widget/widget_configure_main.dart`, annotated `@pragma('vm:entry-point')` | Calls `WidgetsFlutterBinding.ensureInitialized()`, then `HomeWidget.initiallyLaunchedFromHomeWidgetConfigure()`. When a widget ID string is returned, creates local `AppState` (no Supabase initialization), shows the localized `BudgetWidgetConfigForm` for that `appWidgetId`, and completes via Save/Cancel flow. If no ID is returned, exits/finishes safely. |
+| `configureMain()` | Top-level `@pragma('vm:entry-point')` function in `lib/main.dart` delegating to `runWidgetConfigurationApp()` in `lib/widget/widget_configure_main.dart` | Calls `WidgetsFlutterBinding.ensureInitialized()`, then resolves `HomeWidget.initiallyLaunchedFromHomeWidgetConfigure()`. If no widget ID is returned, exits safely. Otherwise loads local `AppState` with notification/reminder syncing skipped (`AppState.create(syncNotifications: false)`, no Supabase initialization), shows the localized `BudgetWidgetConfigForm` for that `appWidgetId`, and completes via Save/Cancel flow. Startup failures are caught and show a localized error screen with a Close action instead of a black screen; the activity result remains cancelled and no widget is placed. |
 
 ## 3. Storage keys (all in `HomeWidgetPreferences`)
 
@@ -77,6 +77,13 @@ Theme palette selection:
 - `themeMode == light` -> `colors.light`; `dark` -> `colors.dark`; `system` -> choose light/dark from device `Configuration.UI_MODE_NIGHT_MASK`.
 - Colors/text contrast remains legible in both; widget background uses palette surface with rounded corners.
 
+### Resize and centering (both widgets)
+
+- At every launcher-supported size, widget content is centered horizontally and vertically within the widget bounds and scales to use the available area; it must not remain packed at the top-left when resized larger.
+- Providers read current `AppWidgetManager.getAppWidgetOptions(widgetId)` (minimum/maximum width and height, and API 31+ size options when available) and handle `onAppWidgetOptionsChanged` to rebuild/update views and bitmaps for the new size.
+- Layouts use centered root/content containers (`android:gravity="center"` and centered wrapper) rather than top-aligned fixed child stacks; text blocks expand/adapt to available width without losing essential values.
+- `BudgetGaugeRenderer` computes its center, radius, tick/needle geometry, and stroke inset from the actual rendered bitmap/content bounds, reserving padding for the full stroke width on all sides. The entire semicircular dial (arc, tick marks, needle, hub) and the percentage bar must stay entirely inside the widget bounds without clipping at compact and resized sizes; the gauge `ImageView` uses `fitCenter`.
+
 ## 6. Configuration activity contract
 
 - Opened by the launcher when adding a Budget widget (`ACTION_APPWIDGET_CONFIGURE` with `EXTRA_APPWIDGET_ID`) or when editing via `reconfigurable`.
@@ -85,7 +92,7 @@ Theme palette selection:
   - Title/description (ARB localized).
   - Enabled budget picker: each option shows budget title, formatted limit, and period ("Monthly"/"Annual"); selected by default only when editing existing valid config, otherwise first enabled budget or no selection requiring user choice (design: preselect first enabled budget for speed, user can change).
   - Representation picker: Percentage bar (default) and Fuel gauge; live preview allowed.
-  - Save button enabled when an enabled budget is selected. On Save: write config key for widgetId, run snapshot sync if missing/stale, trigger `HomeWidget.updateWidget(BudgetWidgetProvider)`, re-arm boundary schedule, then `await HomeWidget.finishHomeWidgetConfigure()` (returns `RESULT_OK`).
+  - Save button enabled when an enabled budget is selected. On Save: write config key for widgetId, run `WidgetSyncService.syncNow()` (writes snapshot, updates providers, re-arms boundary schedules), then `await HomeWidget.finishHomeWidgetConfigure()` (returns `RESULT_OK`).
   - Cancel/back: finish activity without writing config and without success call -> result stays `RESULT_CANCELED`; for reconfigure, existing config remains unchanged.
 - No enabled budgets: show localized empty state explaining a budget must be created/enabled, with a direct action to open the budgets screen (pushing `BudgetsScreen` inside the config app) and a Cancel action; Save disabled. Returning after enabling/creating a budget refreshes the available list. No widget is placed if the user cancels.
 
@@ -139,6 +146,8 @@ Theme palette selection:
 | Platform bridge throws during sync | Ignore; log no financial data; app remains functional; widgets keep previous snapshot |
 | Snapshot missing/corrupt | Native placeholder; app start regenerates |
 | Config corrupt/missing | Budget widget shows not-configured state; editable in app |
+| Configuration startup fails | Localized error screen with Close action; activity result remains `RESULT_CANCELED`; no config written; new widget not placed |
+| Widget resized | Provider rebuilds views/bitmaps from new app-widget options; content scales and stays centered; gauge/bar remain unclipped |
 | Budget disabled/deleted | Unavailable state; no stale values; can select another |
 | Exact alarm permission absent | Plugin uses inexact alarms; periodic 30-min update covers; no crash |
 | Launcher cannot pin | Show instructions for adding from launcher (config activity) |

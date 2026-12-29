@@ -3,7 +3,7 @@
 **Feature**: 002-home-screen-widgets
 **Date**: 2026-12-28
 
-This document defines the persisted widget-specific data and derived values. Existing app persistence (`Expense`, `Budget`, `Settings`, categories, quests) is not modified. Widget snapshot and configuration live in the app-private `HomeWidgetPreferences` file managed by `home_widget`, separate from the app's existing `SharedPreferences` keys.
+This document defines the persisted widget-specific data and derived values. Existing app persistence (`Expense`, `Budget`, `Settings`, categories, quests) is not modified. Widget snapshot and per-instance configuration live in the app-private `HomeWidgetPreferences` file managed by `home_widget`, separate from the app's existing `SharedPreferences` keys; a transient `widget.budget.pendingConfig` key bridges in-app pinning until the new widget is installed and assigned.
 
 ## Existing entities consumed as read-only inputs
 
@@ -68,7 +68,9 @@ Budget rule: matches `AppState.calculateBudgetSpent`/budget progress for the bud
 
 ## BudgetWidgetConfiguration
 
-Persisted per placed budget widget instance as JSON under key `widget.budget.config.<appWidgetId>` in `HomeWidgetPreferences`. The same JSON shape is passed to `HomeWidget.requestPinWidget` as `androidPinnedData` with prefix `widget.budget.config.`.
+Persisted per placed budget widget instance as JSON under key `widget.budget.config.<appWidgetId>` in `HomeWidgetPreferences`.
+
+For in-app pinning, `home_widget 0.11.0` does not expose newer pinned-data parameters. `WidgetsScreen` stores the chosen JSON under transient key `widget.budget.pendingConfig` before calling `requestPinWidget`; on the next app resume it applies that configuration to the newly installed unconfigured Budget widget (or clears the key if no widget appeared). The pending key is not read by the widget provider and is removed once applied or discarded.
 
 | Field | Type | Rules |
 |---|---|---|
@@ -107,6 +109,8 @@ Native providers read the snapshot and the device's local date:
 | `unavailable` | selected budget re-enabled and snapshot synced | Normal values return on same widget configuration |
 | Normal/unavailable | user edits config from app or launcher | Config key overwritten; widget updates |
 | Config flow open | user cancels | Activity result remains cancelled; no config written; widget not placed (new) or unchanged (reconfigure) |
+| Config flow opening | local configuration startup fails | Localized error screen with Close action; activity result remains cancelled; no config written; new widget not placed |
+| App pin request | user confirms pin from in-app Widgets screen | `widget.budget.pendingConfig` holds config; on next resume assigned to new unconfigured widget key and cleared |
 | Placed budget widget | removed from home screen | Instance config key deleted; other instances unaffected |
 
 ## Invariants
@@ -118,3 +122,4 @@ Native providers read the snapshot and the device's local date:
 - **INV-5**: `progress` is clamped to `[0.0, 1.0]`; `percentText` may exceed `100%`; over-budget alarm appears only when `isOverBudget == true` (`spent > limit`).
 - **INV-6**: Enabling/disabling budgets and recurring/split/refunded expense rules match the existing app domain; existing persisted app JSON is unchanged and backward compatible.
 - **INV-7**: All user-facing strings in snapshot entries have both English and Italian versions via ARB; theme palette supports light and dark appearances.
+- **INV-8**: Widget resize/centering is presentation-only: it derives layout and gauge geometry from current launcher widget options at render time and does not alter snapshot or configuration data.

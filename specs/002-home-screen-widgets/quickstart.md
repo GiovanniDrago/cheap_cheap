@@ -48,6 +48,7 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 7. Create a month with expenses greater than income; verify the negative balance has a minus sign.
 8. Tap the widget; verify the app opens on the monthly home view.
 9. Put the app offline and sign out; verify the widget still shows correct values.
+10. Resize the Month balance widget from compact to wide, tall, and large launcher cells; verify its content scales to fit the available area, stays centered horizontally and vertically, and is not clipped or packed in the top-left.
 
 ## Manual validation — Budget widget (percentage bar)
 
@@ -62,6 +63,7 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 9. Configure an annual budget widget; verify spending covers the current calendar year and matches the app.
 10. Configure a budget with limit 0; verify a no-limit state appears with no percentage or false alarm.
 11. Tap the widget; verify it opens the selected budget's stats screen.
+12. Resize the percentage-bar Budget widget from compact to wide, tall, and large launcher cells; verify its content scales to fit the available area, stays centered horizontally and vertically, and the bar spans the available content width without clipping.
 
 ## Manual validation — Budget widget (fuel gauge)
 
@@ -71,6 +73,16 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 4. Change the widget representation between bar and gauge from the launcher reconfigure flow or the in-app Widgets screen; verify it updates without changing budget data.
 5. Restart the app and reboot the device; verify both widgets keep their own selected budget and representation.
 6. Remove one widget from the home screen; verify the other continues working and app transactions/budgets are unchanged.
+7. At the minimum compact widget size, verify the entire fuel-gauge semicircle, tick marks, needle, and hub are visible inside the widget bounds with visible padding; nothing is cut off at the top, sides, or bottom.
+8. Resize the fuel-gauge widget to wide, tall, and large square/rectangular launcher cells; verify the gauge and supporting text scale to use the available area and remain centered, and the semicircle stays fully contained without clipping.
+
+## Manual validation — responsive sizing and centering (FR-031/SC-013)
+
+1. Place a Month balance widget, a Budget widget with Percentage bar, and a Budget widget with Fuel gauge on a launcher that supports resizing.
+2. Set each widget to its minimum compact size: verify content is centered horizontally and vertically, not compressed in the top-left, and essential values remain readable; the fuel gauge is fully visible within bounds.
+3. Resize each widget to wide, tall, and large square/rectangular cells: verify content scales to use the available area and remains centered; text is not stuck in a corner; the gauge grows within bounds without clipping; the bar spans the available content width.
+4. Change app data, budget, language, or theme and trigger a widget update/resume: verify resized widgets stay centered and the gauge remains unclipped with updated values.
+5. Restart the app and launcher/device: verify widget size, centering, and gauge bounds remain correct after recreation.
 
 ## Manual validation — Widgets screen, empty/error states, pinning
 
@@ -95,7 +107,7 @@ The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) p
 
 ## References
 
-- Behavior requirements: [spec.md](./spec.md) (FR-001 to FR-029, SC-001 to SC-011)
+- Behavior requirements: [spec.md](./spec.md) (FR-001 to FR-031, SC-001 to SC-013)
 - Design decisions and dependency research: [research.md](./research.md)
 - Implementation plan and source layout: [plan.md](./plan.md)
 - Native/Flutter contract: [contracts/home-widget-contract.md](./contracts/home-widget-contract.md)
