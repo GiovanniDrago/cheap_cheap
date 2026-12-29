@@ -710,4 +710,34 @@ class AppLocalizationsIt extends AppLocalizations {
   String widgetBudgetNoLimitA11y(String title) {
     return '$title: nessun limite di spesa impostato';
   }
+
+  @override
+  String get trophies => 'Trofei';
+
+  @override
+  String get trophyTopExpenseCategoryCurrentMonth => 'Categoria top del mese';
+
+  @override
+  String get trophyHighestExpenseCurrentMonth => 'Spesa più alta del mese';
+
+  @override
+  String get trophyHighestIncomeAllTime => 'Entrata più alta';
+
+  @override
+  String get trophyTopExpenseCategoryAllTime => 'Categoria top di sempre';
+
+  @override
+  String get trophyHighestExpenseAllTime => 'Spesa più alta di sempre';
+
+  @override
+  String get trophyEmpty => 'Nessun record';
+
+  @override
+  String get trophyRanking => 'Classifica';
+
+  @override
+  String get currentMonth => 'Mese corrente';
+
+  @override
+  String get allTime => 'Tutti i mesi';
 }

@@ -250,5 +250,15 @@
     "placeholders": {
       "title": {"type": "String"}
     }
-  }
+  },
+  "trophies": "Trophies",
+  "trophyTopExpenseCategoryCurrentMonth": "Top category this month",
+  "trophyHighestExpenseCurrentMonth": "Highest expense this month",
+  "trophyHighestIncomeAllTime": "Highest income",
+  "trophyTopExpenseCategoryAllTime": "Top category of all time",
+  "trophyHighestExpenseAllTime": "Highest expense of all time",
+  "trophyEmpty": "No records yet",
+  "trophyRanking": "Ranking",
+  "currentMonth": "Current month",
+  "allTime": "All time"
 }

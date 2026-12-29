@@ -219,5 +219,15 @@
   "widgetBalanceA11y": "Saldo del mese per {month}: {amount}",
   "widgetBudgetA11y": "{title}: {spent} spesi su {limit}, {percent} utilizzato",
   "widgetBudgetOverA11y": "{title}: budget superato, {spent} spesi su {limit}, {percent} utilizzato",
-  "widgetBudgetNoLimitA11y": "{title}: nessun limite di spesa impostato"
+  "widgetBudgetNoLimitA11y": "{title}: nessun limite di spesa impostato",
+  "trophies": "Trofei",
+  "trophyTopExpenseCategoryCurrentMonth": "Categoria top del mese",
+  "trophyHighestExpenseCurrentMonth": "Spesa più alta del mese",
+  "trophyHighestIncomeAllTime": "Entrata più alta",
+  "trophyTopExpenseCategoryAllTime": "Categoria top di sempre",
+  "trophyHighestExpenseAllTime": "Spesa più alta di sempre",
+  "trophyEmpty": "Nessun record",
+  "trophyRanking": "Classifica",
+  "currentMonth": "Mese corrente",
+  "allTime": "Tutti i mesi"
 }

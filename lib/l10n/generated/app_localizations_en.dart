@@ -708,4 +708,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String widgetBudgetNoLimitA11y(String title) {
     return '$title: no spending limit set';
   }
+
+  @override
+  String get trophies => 'Trophies';
+
+  @override
+  String get trophyTopExpenseCategoryCurrentMonth => 'Top category this month';
+
+  @override
+  String get trophyHighestExpenseCurrentMonth => 'Highest expense this month';
+
+  @override
+  String get trophyHighestIncomeAllTime => 'Highest income';
+
+  @override
+  String get trophyTopExpenseCategoryAllTime => 'Top category of all time';
+
+  @override
+  String get trophyHighestExpenseAllTime => 'Highest expense of all time';
+
+  @override
+  String get trophyEmpty => 'No records yet';
+
+  @override
+  String get trophyRanking => 'Ranking';
+
+  @override
+  String get currentMonth => 'Current month';
+
+  @override
+  String get allTime => 'All time';
 }
