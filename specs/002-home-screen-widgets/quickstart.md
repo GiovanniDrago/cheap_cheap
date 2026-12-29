@@ -27,15 +27,15 @@ Expected outcome:
 - All existing tests pass, including the new unit tests for the shared finance calculator and widget snapshot builder, widget tests for the Widgets screen and budget configuration form, and the ARB/Android widget label parity test.
 - No `NEEDS CLARIFICATION` or hardcoded user-facing strings in code; all new strings exist in both `app_en.arb` and `app_it.arb`.
 
-## Downloading a test build from GitHub Actions (artifact-only)
+## Downloading a test build from GitHub Actions / pre-release
 
-The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) produces a temporary arm64 test APK without creating tags or changing any GitHub release:
+The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) produces a temporary arm64 test APK without modifying stable tags or the latest stable release:
 
 1. Push the `002-home-screen-widgets` branch to GitHub (the push trigger starts the build) or, once the workflow is on the default branch, open the repository's **Actions** tab, select **Android Test Build**, and choose **Run workflow** for the desired branch.
 2. Wait for `flutter analyze`, `flutter test`, and the release-signed APK build to finish.
-3. Download the artifact named `cheapcheap-test-<run_number>` from the run summary and extract `CheapCheap-<version>-test.<run_number>-arm64.apk`.
-4. Install it on an arm64 Android phone. The test build uses the latest `vX.Y.Z` release tag to derive the next patch version and version code (for example above `v2.4.0` it builds `2.4.1-test.<run>` with code `20401`), so with the same release signing key it can update the existing app while keeping local data; the next official patch release can replace it.
-5. If the keystore secrets are missing or the workflow fails, inspect the workflow logs before downloading; no release assets are affected by a failed test build.
+3. Download `CheapCheap-<version>-test.<run_number>-arm64.apk` either from the artifact `cheapcheap-test-<run_number>` of the run or from the rolling pre-release **CheapCheap test build** (`test-latest`, marked Pre-release, never Latest). The pre-release also includes the `.sha256` file.
+4. Install it on an arm64 Android phone. The test build derives the next patch from the latest `vX.Y.Z` tag (for example above `v2.4.0` it builds `2.4.1-test.<run>` with base build `20401`; the arm64 split versionCode is `204012` using the release pipeline's `base*10 + ABI code`, with arm64 = 2), so with the same release signing key it can update the existing `v2.4.0` app while keeping local data; the next official patch release (`v2.4.1`, arm64 versionCode `204012`) can replace it.
+5. If the keystore secrets are missing or the workflow fails, inspect the workflow logs before downloading; stable release assets are unaffected by a failed test build.
 
 ## Manual validation — Month balance widget
 

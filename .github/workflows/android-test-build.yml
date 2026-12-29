@@ -6,9 +6,6 @@ on:
     branches:
       - '002-home-screen-widgets'
 
-permissions:
-  contents: read
-
 concurrency:
   group: android-test-build-${{ github.ref }}
   cancel-in-progress: false
@@ -16,6 +13,10 @@ concurrency:
 jobs:
   build-android-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      app_version: ${{ steps.version.outputs.app_version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -88,7 +89,7 @@ jobs:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
           BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
         run: |
-          flutter build apk --release --target-platform android-arm64 \
+          flutter build apk --release --split-per-abi --target-platform android-arm64 \
             --build-name "$APP_VERSION" \
             --build-number "$BUILD_NUMBER"
 
@@ -100,22 +101,53 @@ jobs:
         run: |
           mkdir -p dist
           apk_name="CheapCheap-${APP_VERSION}-arm64.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/${apk_name}"
+          apk_version_code=$((BUILD_NUMBER * 10 + 2))
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/${apk_name}"
+          (cd dist && sha256sum "${apk_name}" > "${apk_name}.sha256")
           {
             echo "### Android test build"
             echo ""
-            echo "- Version: \`${APP_VERSION}\` (build \`${BUILD_NUMBER}\`)"
+            echo "- Version: \`${APP_VERSION}\` (base build \`${BUILD_NUMBER}\`, arm64 versionCode \`${apk_version_code}\`)"
             echo "- Commit: \`${GITHUB_SHA}\`"
-            echo "- Latest release tag: \`${LATEST_RELEASE_TAG}\`"
+            echo "- Latest stable release tag: \`${LATEST_RELEASE_TAG}\`"
             echo "- APK: \`${apk_name}\`"
             echo ""
-            echo "Download the artifact \`cheapcheap-test-${{ github.run_number }}\` from this workflow run. This build does not modify any GitHub release or tag."
+            echo "Download the artifact \`cheapcheap-test-${{ github.run_number }}\` from this workflow run, or download the APK from the rolling pre-release \`test-latest\`. Stable releases are not modified."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: cheapcheap-test-${{ github.run_number }}
-          path: dist/CheapCheap-*-arm64.apk
+          path: |
+            dist/CheapCheap-*-arm64.apk
+            dist/CheapCheap-*-arm64.apk.sha256
           if-no-files-found: error
           retention-days: 14
+
+  publish-test-prerelease:
+    needs: build-android-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download test APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: cheapcheap-test-${{ github.run_number }}
+          path: dist
+
+      - name: Publish rolling test pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ needs.build-android-test.outputs.app_version }}
+        run: |
+          tag="test-latest"
+          title="CheapCheap test build ${APP_VERSION}"
+          notes="Rolling pre-release for testing builds. Not an official release. Commit: ${GITHUB_SHA}. Workflow run: ${GITHUB_RUN_ID}."
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "$title" --notes "$notes" --prerelease --latest=false
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "$notes" --prerelease --latest=false
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber dist/*
