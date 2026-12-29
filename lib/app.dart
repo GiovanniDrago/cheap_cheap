@@ -126,7 +126,15 @@ class _CheapCheapAppState extends State<CheapCheapApp> {
               ...AppLocalizations.localizationsDelegates,
             ],
             onGenerateRoute: AppRouter.onGenerateRoute,
-            home: MainShell(controller: _mainShellController),
+            onGenerateInitialRoutes: (initialRoute) => [
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(
+                  name: Navigator.defaultRouteName,
+                ),
+                builder: (_) =>
+                    MainShell(controller: _mainShellController),
+              ),
+            ],
           );
         },
       ),

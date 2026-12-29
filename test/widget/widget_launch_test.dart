@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cheapcheap/models/budget.dart';
 import 'package:cheapcheap/models/widget_models.dart';
 import 'package:cheapcheap/widget/widget_launch.dart';
@@ -18,6 +20,29 @@ Budget _budget(String id, {bool enabled = true}) {
 }
 
 void main() {
+  test('Android manifest disables Flutter deep linking for widget launch', () {
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    for (final activity in ['.MainActivity', '.WidgetConfigurationActivity']) {
+      final start = manifest.indexOf('android:name="$activity"');
+      expect(start, greaterThan(-1), reason: 'Missing activity $activity');
+      final end = manifest.indexOf('</activity>', start);
+      expect(end, greaterThan(start));
+      final block = manifest.substring(start, end);
+      expect(
+        block,
+        matches(
+          RegExp(
+            r'android:name="flutter_deeplinking_enabled"[\s\S]*?'
+            r'android:value="false"',
+          ),
+        ),
+        reason: 'Deep linking must be disabled for $activity widget launches',
+      );
+    }
+  });
+
   group('WidgetLaunch decoding', () {
     test('decodes balance and budget URIs', () {
       final balance = WidgetLaunch.decode(
