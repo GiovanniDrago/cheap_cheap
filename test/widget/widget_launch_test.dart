@@ -31,6 +31,12 @@ void main() {
       );
       expect(budget?.kind, WidgetLaunchKind.budget);
       expect(budget?.widgetId, 42);
+
+      final addExpense = WidgetLaunch.decode(
+        Uri.parse('cheapcheap://widget/add-expense'),
+      );
+      expect(addExpense?.kind, WidgetLaunchKind.addExpense);
+      expect(addExpense?.widgetId, isNull);
     });
 
     test('ignores malformed and unknown URIs', () {
@@ -71,6 +77,17 @@ void main() {
         budgets: const [],
       );
       expect(result.destination, WidgetLaunchDestination.none);
+    });
+
+    test('add-expense URI opens the Add expense destination', () async {
+      final bridge = FakeWidgetBridge();
+      final result = await resolveWidgetLaunch(
+        uri: Uri.parse('cheapcheap://widget/add-expense'),
+        bridge: bridge,
+        budgets: const [],
+      );
+      expect(result.destination, WidgetLaunchDestination.addExpense);
+      expect(result.budget, isNull);
     });
 
     test(

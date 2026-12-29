@@ -134,6 +134,36 @@ class _WidgetsScreenState extends State<WidgetsScreen>
     }
   }
 
+  Future<void> _pinBalanceQuickAddWidget() async {
+    if (!_pinSupported) return;
+    try {
+      await _bridge.pinBalanceQuickAddWidget();
+      await _load();
+    } on Object {
+      if (mounted) {
+        final strings = AppLocalizations.of(context)!;
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(strings.widgetSaveError)));
+      }
+    }
+  }
+
+  Future<void> _pinQuickAddWidget() async {
+    if (!_pinSupported) return;
+    try {
+      await _bridge.pinQuickAddWidget();
+      await _load();
+    } on Object {
+      if (mounted) {
+        final strings = AppLocalizations.of(context)!;
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(strings.widgetSaveError)));
+      }
+    }
+  }
+
   Future<void> _addBudgetWidget() async {
     if (!_pinSupported) return;
     BudgetWidgetConfiguration? selected;
@@ -240,6 +270,26 @@ class _WidgetsScreenState extends State<WidgetsScreen>
               buttonLabel: strings.widgetAddMonthBalance,
               buttonEnabled: _pinSupported,
               onPressed: _pinSupported ? _pinBalanceWidget : null,
+            ),
+            const SizedBox(height: 12),
+            _WidgetTypeCard(
+              title: strings.widgetMonthBalanceQuickAddName,
+              description: strings.widgetMonthBalanceQuickAddDescription,
+              icon: Icons.add_circle_outline,
+              buttonKey: const ValueKey('add-balance-quick-add-widget'),
+              buttonLabel: strings.widgetAddMonthBalanceQuickAdd,
+              buttonEnabled: _pinSupported,
+              onPressed: _pinSupported ? _pinBalanceQuickAddWidget : null,
+            ),
+            const SizedBox(height: 12),
+            _WidgetTypeCard(
+              title: strings.widgetQuickAddName,
+              description: strings.widgetQuickAddDescription,
+              icon: Icons.add_box_outlined,
+              buttonKey: const ValueKey('add-quick-add-widget'),
+              buttonLabel: strings.widgetAddQuickAdd,
+              buttonEnabled: _pinSupported,
+              onPressed: _pinSupported ? _pinQuickAddWidget : null,
             ),
             const SizedBox(height: 12),
             _WidgetTypeCard(

@@ -1202,6 +1202,18 @@ abstract class AppLocalizations {
   /// **'Month balance'**
   String get widgetMonthBalanceName;
 
+  /// No description provided for @widgetMonthBalanceQuickAddName.
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance with +'**
+  String get widgetMonthBalanceQuickAddName;
+
+  /// No description provided for @widgetQuickAddName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense shortcut'**
+  String get widgetQuickAddName;
+
   /// No description provided for @widgetBudgetName.
   ///
   /// In en, this message translates to:
@@ -1213,6 +1225,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows the current month\'s balance'**
   String get widgetMonthBalanceDescription;
+
+  /// No description provided for @widgetMonthBalanceQuickAddDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the current month\'s balance with an add expense button'**
+  String get widgetMonthBalanceQuickAddDescription;
+
+  /// No description provided for @widgetQuickAddDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the Add expense form with one tap'**
+  String get widgetQuickAddDescription;
 
   /// No description provided for @widgetBudgetDescription.
   ///
@@ -1243,6 +1267,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add month balance widget'**
   String get widgetAddMonthBalance;
+
+  /// No description provided for @widgetAddMonthBalanceQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add month balance with + widget'**
+  String get widgetAddMonthBalanceQuickAdd;
+
+  /// No description provided for @widgetAddQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense shortcut widget'**
+  String get widgetAddQuickAdd;
 
   /// No description provided for @widgetAddBudget.
   ///
@@ -1394,6 +1430,48 @@ abstract class AppLocalizations {
   /// **'—'**
   String get widgetPlaceholder;
 
+  /// No description provided for @widgetAddExpenseA11y.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get widgetAddExpenseA11y;
+
+  /// No description provided for @widgetPreviewSampleMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'December 2026'**
+  String get widgetPreviewSampleMonth;
+
+  /// No description provided for @widgetPreviewSamplePositiveAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'+€1,250.00'**
+  String get widgetPreviewSamplePositiveAmount;
+
+  /// No description provided for @widgetPreviewSampleBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get widgetPreviewSampleBudgetTitle;
+
+  /// No description provided for @widgetPreviewSampleBudgetSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent: €120.00'**
+  String get widgetPreviewSampleBudgetSpent;
+
+  /// No description provided for @widgetPreviewSampleBudgetLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit: €300.00'**
+  String get widgetPreviewSampleBudgetLimit;
+
+  /// No description provided for @widgetPreviewSampleBudgetPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'40%'**
+  String get widgetPreviewSampleBudgetPercent;
+
   /// No description provided for @widgetSaveError.
   ///
   /// In en, this message translates to:
@@ -1411,6 +1489,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Month balance for {month}: {amount}'**
   String widgetBalanceA11y(String month, String amount);
+
+  /// Accessibility label for a positive month balance widget
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance for {month}: positive, {amount}'**
+  String widgetBalancePositiveA11y(String month, String amount);
+
+  /// Accessibility label for a negative month balance widget
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance for {month}: negative, {amount}'**
+  String widgetBalanceNegativeA11y(String month, String amount);
+
+  /// Accessibility label for a zero month balance widget
+  ///
+  /// In en, this message translates to:
+  /// **'Month balance for {month}: zero, {amount}'**
+  String widgetBalanceZeroA11y(String month, String amount);
 
   /// Accessibility label for a budget widget
   ///

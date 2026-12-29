@@ -34,9 +34,14 @@ final class AppConfig {
   static const widgetBudgetConfigPrefix = 'widget.budget.config.';
   static const widgetBalanceProvider =
       'com.takasu.cheapcheap.widget.BalanceWidgetProvider';
+  static const widgetBalanceQuickAddProvider =
+      'com.takasu.cheapcheap.widget.BalanceQuickAddWidgetProvider';
+  static const widgetQuickAddProvider =
+      'com.takasu.cheapcheap.widget.QuickAddWidgetProvider';
   static const widgetBudgetProvider =
       'com.takasu.cheapcheap.widget.BudgetWidgetProvider';
   static const widgetConfigureEntrypoint = 'configureMain';
   static const widgetLaunchBalance = 'cheapcheap://widget/balance';
   static const widgetLaunchBudget = 'cheapcheap://widget/budget';
+  static const widgetLaunchAddExpense = 'cheapcheap://widget/add-expense';
 }

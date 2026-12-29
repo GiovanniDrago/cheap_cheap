@@ -85,6 +85,7 @@ void main() {
           warning: 8,
           warningContainer: 9,
           onWarningContainer: 10,
+          positive: 21,
         ),
         dark: const WidgetPalette(
           surface: 11,
@@ -97,6 +98,7 @@ void main() {
           warning: 18,
           warningContainer: 19,
           onWarningContainer: 20,
+          positive: 22,
         ),
         labels: const WidgetSnapshotLabels(
           refreshNeeded: 'Refresh',
@@ -107,6 +109,7 @@ void main() {
           spent: 'Spent',
           limit: 'Limit',
           placeholder: '—',
+          addExpenseA11y: 'Add expense',
         ),
         balanceMonths: const [],
         budgets: const [],
@@ -116,6 +119,28 @@ void main() {
       final map = snapshot.toJson();
       map['schemaVersion'] = 2;
       expect(WidgetSnapshot.tryDecode(jsonEncode(map)), isNull);
+    });
+
+    test('legacy balance and label JSON use safe defaults', () {
+      final legacy = BalancePeriodSummary.fromJson({
+        'key': '2026-12',
+        'monthLabel': 'December 2026',
+        'amountText': '€0.00',
+        'isNegative': false,
+        'accessibilityText': 'zero',
+      });
+      expect(legacy.isPositive, isFalse);
+      final labels = WidgetSnapshotLabels.fromJson({
+        'refreshNeeded': 'Refresh',
+        'notConfigured': 'Not configured',
+        'unavailable': 'Unavailable',
+        'noLimit': 'No limit',
+        'overBudget': 'Over budget',
+        'spent': 'Spent',
+        'limit': 'Limit',
+        'placeholder': '—',
+      });
+      expect(labels.addExpenseA11y, 'Add expense');
     });
 
     test('InstalledWidgetInfo identifies provider classes', () {

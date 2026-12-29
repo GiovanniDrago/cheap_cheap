@@ -60,6 +60,28 @@
                 android:resource="@xml/month_balance_widget_info" />
         </receiver>
         <receiver
+            android:name=".widget.BalanceQuickAddWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_month_balance_quick_add_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/month_balance_quick_add_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.QuickAddWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quick_add_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_add_widget_info" />
+        </receiver>
+        <receiver
             android:name=".widget.BudgetWidgetProvider"
             android:exported="true"
             android:label="@string/widget_budget_label">

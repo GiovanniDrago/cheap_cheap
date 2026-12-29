@@ -16,6 +16,7 @@ data class WidgetPalette(
     val warning: Int,
     val warningContainer: Int,
     val onWarningContainer: Int,
+    val positive: Int,
 )
 
 data class BalancePeriodSummary(
@@ -23,6 +24,7 @@ data class BalancePeriodSummary(
     val monthLabel: String,
     val amountText: String,
     val isNegative: Boolean,
+    val isPositive: Boolean,
     val accessibilityText: String,
 )
 
@@ -62,6 +64,7 @@ data class WidgetSnapshotLabels(
     val spent: String,
     val limit: String,
     val placeholder: String,
+    val addExpenseA11y: String,
 )
 
 data class WidgetSnapshot(
@@ -84,6 +87,7 @@ data class WidgetSnapshot(
     companion object {
         const val KEY = "widget.snapshot.v1"
         private const val CURRENT_SCHEMA_VERSION = 1
+        private const val DEFAULT_POSITIVE_COLOR = 0xFF2E7D32.toInt()
 
         fun monthKey(month: YearMonth): String {
             return String.format(Locale.US, "%04d-%02d", month.year, month.monthValue)
@@ -134,6 +138,7 @@ data class WidgetSnapshot(
                 warning = json.getLong("warning").toInt(),
                 warningContainer = json.getLong("warningContainer").toInt(),
                 onWarningContainer = json.getLong("onWarningContainer").toInt(),
+                positive = json.optLong("positive", DEFAULT_POSITIVE_COLOR.toLong()).toInt(),
             )
         }
 
@@ -147,6 +152,7 @@ data class WidgetSnapshot(
                 spent = json.getString("spent"),
                 limit = json.getString("limit"),
                 placeholder = json.getString("placeholder"),
+                addExpenseA11y = json.optString("addExpenseA11y", "Add expense"),
             )
         }
 
@@ -158,7 +164,8 @@ data class WidgetSnapshot(
                     key = entry.getString("key"),
                     monthLabel = entry.getString("monthLabel"),
                     amountText = entry.getString("amountText"),
-                    isNegative = entry.getBoolean("isNegative"),
+                    isNegative = entry.optBoolean("isNegative", false),
+                    isPositive = entry.optBoolean("isPositive", false),
                     accessibilityText = entry.getString("accessibilityText"),
                 )
                 result[summary.key] = summary

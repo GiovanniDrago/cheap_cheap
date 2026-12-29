@@ -44,6 +44,10 @@ Future<void> _pumpWidgetsScreen(
   required FakeWidgetBridge bridge,
   Locale locale = const Locale('en'),
 }) async {
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     ChangeNotifierProvider<AppState>.value(
       value: state,
@@ -62,7 +66,7 @@ Future<void> _pumpWidgetsScreen(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('shows both widget types and pins balance when supported', (
+  testWidgets('shows all widget types and pins when supported', (
     tester,
   ) async {
     final state = await _stateWithBudgets([
@@ -72,8 +76,18 @@ void main() {
     await _pumpWidgetsScreen(tester, state: state, bridge: bridge);
 
     expect(find.text('Month balance'), findsWidgets);
+    expect(find.text('Month balance with +'), findsWidgets);
+    expect(find.text('Add expense shortcut'), findsWidgets);
     expect(find.text('Budget'), findsWidgets);
     expect(find.byKey(const ValueKey('add-balance-widget')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('add-balance-quick-add-widget')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('add-quick-add-widget')),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('add-budget-widget')), findsOneWidget);
     expect(
       find.text(
@@ -85,6 +99,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('add-balance-widget')));
     await tester.pumpAndSettle();
     expect(bridge.pinBalanceCalls, 1);
+
+    await tester.tap(
+      find.byKey(const ValueKey('add-balance-quick-add-widget')),
+    );
+    await tester.pumpAndSettle();
+    expect(bridge.pinBalanceQuickAddCalls, 1);
+
+    await tester.tap(find.byKey(const ValueKey('add-quick-add-widget')));
+    await tester.pumpAndSettle();
+    expect(bridge.pinQuickAddCalls, 1);
   });
 
   testWidgets('configures and pins a budget widget', (tester) async {
@@ -132,10 +156,18 @@ void main() {
     final balanceButton = tester.widget<FilledButton>(
       find.byKey(const ValueKey('add-balance-widget')),
     );
+    final quickAddBalanceButton = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('add-balance-quick-add-widget')),
+    );
+    final quickAddButton = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('add-quick-add-widget')),
+    );
     final budgetButton = tester.widget<FilledButton>(
       find.byKey(const ValueKey('add-budget-widget')),
     );
     expect(balanceButton.onPressed, isNull);
+    expect(quickAddBalanceButton.onPressed, isNull);
+    expect(quickAddButton.onPressed, isNull);
     expect(budgetButton.onPressed, isNull);
   });
 

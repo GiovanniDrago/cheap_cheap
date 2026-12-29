@@ -75,6 +75,7 @@ class WidgetPalette {
     required this.warning,
     required this.warningContainer,
     required this.onWarningContainer,
+    required this.positive,
   });
 
   final int surface;
@@ -87,6 +88,7 @@ class WidgetPalette {
   final int warning;
   final int warningContainer;
   final int onWarningContainer;
+  final int positive;
 
   Map<String, dynamic> toJson() {
     return {
@@ -100,6 +102,7 @@ class WidgetPalette {
       'warning': warning,
       'warningContainer': warningContainer,
       'onWarningContainer': onWarningContainer,
+      'positive': positive,
     };
   }
 
@@ -115,6 +118,7 @@ class WidgetPalette {
       warning: _readInt(json, 'warning'),
       warningContainer: _readInt(json, 'warningContainer'),
       onWarningContainer: _readInt(json, 'onWarningContainer'),
+      positive: _readIntOrDefault(json, 'positive', 0xFF1B5E20),
     );
   }
 }
@@ -125,6 +129,7 @@ class BalancePeriodSummary {
     required this.monthLabel,
     required this.amountText,
     required this.isNegative,
+    required this.isPositive,
     required this.accessibilityText,
   });
 
@@ -132,6 +137,7 @@ class BalancePeriodSummary {
   final String monthLabel;
   final String amountText;
   final bool isNegative;
+  final bool isPositive;
   final String accessibilityText;
 
   Map<String, dynamic> toJson() {
@@ -140,6 +146,7 @@ class BalancePeriodSummary {
       'monthLabel': monthLabel,
       'amountText': amountText,
       'isNegative': isNegative,
+      'isPositive': isPositive,
       'accessibilityText': accessibilityText,
     };
   }
@@ -150,6 +157,9 @@ class BalancePeriodSummary {
       monthLabel: _readString(json, 'monthLabel'),
       amountText: _readString(json, 'amountText'),
       isNegative: _readBool(json, 'isNegative'),
+      isPositive: json['isPositive'] is bool
+          ? json['isPositive'] as bool
+          : false,
       accessibilityText: _readString(json, 'accessibilityText'),
     );
   }
@@ -265,6 +275,7 @@ class WidgetSnapshotLabels {
     required this.spent,
     required this.limit,
     required this.placeholder,
+    required this.addExpenseA11y,
   });
 
   final String refreshNeeded;
@@ -275,6 +286,7 @@ class WidgetSnapshotLabels {
   final String spent;
   final String limit;
   final String placeholder;
+  final String addExpenseA11y;
 
   Map<String, dynamic> toJson() {
     return {
@@ -286,6 +298,7 @@ class WidgetSnapshotLabels {
       'spent': spent,
       'limit': limit,
       'placeholder': placeholder,
+      'addExpenseA11y': addExpenseA11y,
     };
   }
 
@@ -299,6 +312,9 @@ class WidgetSnapshotLabels {
       spent: _readString(json, 'spent'),
       limit: _readString(json, 'limit'),
       placeholder: _readString(json, 'placeholder'),
+      addExpenseA11y: json['addExpenseA11y'] is String
+          ? json['addExpenseA11y'] as String
+          : 'Add expense',
     );
   }
 }
@@ -477,6 +493,11 @@ int _readInt(Map<String, dynamic> json, String key) {
     throw FormatException('Expected integer for "$key"');
   }
   return value;
+}
+
+int _readIntOrDefault(Map<String, dynamic> json, String key, int fallback) {
+  final value = json[key];
+  return value is int ? value : fallback;
 }
 
 double _readDouble(Map<String, dynamic> json, String key) {

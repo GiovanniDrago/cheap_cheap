@@ -123,7 +123,9 @@ void main() {
       expect(snapshot.labels.noLimit, 'No limit set');
       expect(snapshot.labels.refreshNeeded, isNotEmpty);
       expect(snapshot.labels.placeholder, '—');
+      expect(snapshot.labels.addExpenseA11y, 'Add expense');
       expect(snapshot.light.surface, isNot(snapshot.dark.surface));
+      expect(snapshot.light.positive, isNot(snapshot.dark.positive));
 
       final decoded = WidgetSnapshot.tryDecode(snapshot.encode());
       expect(decoded, isNotNull);
@@ -153,7 +155,7 @@ void main() {
       expect(snapshot.labels.noLimit, 'Nessun limite impostato');
       expect(
         snapshot.balanceMonths.first.amountText,
-        formatCurrency(1500, 'EUR', 'it'),
+        '+${formatCurrency(1500, 'EUR', 'it')}',
       );
     });
   });
@@ -205,17 +207,21 @@ void main() {
       expect(december.key, '2026-12');
       expect(
         december.amountText,
-        formatCurrency(expectedTotals.net, 'EUR', 'en'),
+        '+${formatCurrency(expectedTotals.net, 'EUR', 'en')}',
       );
       expect(december.isNegative, isFalse);
+      expect(december.isPositive, isTrue);
       expect(december.monthLabel, formatMonthYear(DateTime(2026, 12, 1), 'en'));
       expect(december.accessibilityText, contains(december.amountText));
       expect(december.accessibilityText, contains(december.monthLabel));
+      expect(december.accessibilityText, contains('positive'));
 
       final nextMonth = snapshot.balanceForMonth(DateTime(2027, 1, 1))!;
       expect(nextMonth.key, '2027-01');
-      expect(nextMonth.amountText, formatCurrency(-100, 'EUR', 'en'));
+      expect(nextMonth.amountText, '−${formatCurrency(100, 'EUR', 'en')}');
       expect(nextMonth.isNegative, isTrue);
+      expect(nextMonth.isPositive, isFalse);
+      expect(nextMonth.accessibilityText, contains('negative'));
     });
 
     test('includes empty months and covers December to January rollover', () {
@@ -229,6 +235,9 @@ void main() {
       final last = snapshot.balanceForMonth(DateTime(2028, 12, 1))!;
       expect(first.amountText, formatCurrency(0, 'EUR', 'en'));
       expect(first.isNegative, isFalse);
+      expect(first.isPositive, isFalse);
+      expect(first.accessibilityText, contains('zero'));
+      expect(first.accessibilityText, isNot(contains('positive')));
       expect(last.key, '2028-12');
       expect(snapshot.balanceMonths.last.key, '2028-12');
       expect(snapshot.balanceForMonth(DateTime(2027, 1, 1))!.key, '2027-01');

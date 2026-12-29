@@ -41,14 +41,42 @@ final class WidgetSnapshotBuilder {
       final month = DateTime(now.year, now.month + index, 1);
       final totals = FinanceCalculator.monthlyTotals(expenses, month);
       final monthLabel = formatMonthYear(month, localeCode);
-      final amountText = formatCurrency(totals.net, currency, localeCode);
+      final absoluteText = formatCurrency(
+        totals.net.abs(),
+        currency,
+        localeCode,
+      );
+      final isPositive = totals.net > 0;
+      final isNegative = totals.net < 0;
+      final String amountText;
+      final String accessibilityText;
+      if (isPositive) {
+        amountText = '+$absoluteText';
+        accessibilityText = strings.widgetBalancePositiveA11y(
+          monthLabel,
+          amountText,
+        );
+      } else if (isNegative) {
+        amountText = '−$absoluteText';
+        accessibilityText = strings.widgetBalanceNegativeA11y(
+          monthLabel,
+          amountText,
+        );
+      } else {
+        amountText = formatCurrency(0, currency, localeCode);
+        accessibilityText = strings.widgetBalanceZeroA11y(
+          monthLabel,
+          amountText,
+        );
+      }
       balanceMonths.add(
         BalancePeriodSummary(
           key: WidgetSnapshot.monthKey(month),
           monthLabel: monthLabel,
           amountText: amountText,
-          isNegative: totals.net < 0,
-          accessibilityText: strings.widgetBalanceA11y(monthLabel, amountText),
+          isNegative: isNegative,
+          isPositive: isPositive,
+          accessibilityText: accessibilityText,
         ),
       );
     }
@@ -128,6 +156,7 @@ final class WidgetSnapshotBuilder {
         spent: strings.spent,
         limit: strings.widgetLimit,
         placeholder: strings.widgetPlaceholder,
+        addExpenseA11y: strings.widgetAddExpenseA11y,
       ),
       balanceMonths: balanceMonths,
       budgets: budgetSnapshots,
@@ -259,6 +288,8 @@ class WidgetSyncService with WidgetsBindingObserver {
     );
     await _safe(() => _bridge.saveSnapshot(snapshot.encode()));
     await _safe(_bridge.updateBalanceWidget);
+    await _safe(_bridge.updateBalanceQuickAddWidget);
+    await _safe(_bridge.updateQuickAddWidget);
     await _safe(_bridge.updateBudgetWidget);
     final monthBoundaries = buildMonthBoundaries(now);
     final yearBoundaries = buildYearBoundaries(now);
@@ -273,6 +304,9 @@ class WidgetSyncService with WidgetsBindingObserver {
       lastMillis = millis;
     }
     await _safe(() => _bridge.scheduleBalanceWidgetUpdates(monthBoundaries));
+    await _safe(
+      () => _bridge.scheduleBalanceQuickAddWidgetUpdates(monthBoundaries),
+    );
     await _safe(
       () => _bridge.scheduleBudgetWidgetUpdates(dedupedBudgetBoundaries),
     );

@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 import com.takasu.cheapcheap.MainActivity
 import com.takasu.cheapcheap.R
@@ -88,6 +89,33 @@ object WidgetRenderers {
         )
     }
 
+    fun applyBalanceEmphasis(
+        views: RemoteViews,
+        entry: BalancePeriodSummary,
+        palette: WidgetPalette,
+    ) {
+        val color = when {
+            entry.isPositive -> palette.positive
+            entry.isNegative -> palette.error
+            else -> palette.onSurface
+        }
+        views.setTextColor(R.id.balance_amount, color)
+        if (entry.isPositive || entry.isNegative) {
+            views.setViewVisibility(R.id.balance_trend_icon, View.VISIBLE)
+            views.setImageViewResource(
+                R.id.balance_trend_icon,
+                if (entry.isPositive) R.drawable.widget_trend_up else R.drawable.widget_trend_down,
+            )
+            views.setInt(R.id.balance_trend_icon, "setColorFilter", color)
+        } else {
+            views.setViewVisibility(R.id.balance_trend_icon, View.GONE)
+        }
+    }
+
+    fun hideBalanceEmphasis(views: RemoteViews) {
+        views.setViewVisibility(R.id.balance_trend_icon, View.GONE)
+    }
+
     fun paletteFor(snapshot: WidgetSnapshot, context: Context): WidgetPalette {
         return when (snapshot.themeMode.lowercase()) {
             "light" -> snapshot.light
@@ -109,6 +137,7 @@ object WidgetRenderers {
                 warning = Color.rgb(242, 184, 181),
                 warningContainer = Color.rgb(115, 25, 30),
                 onWarningContainer = Color.rgb(255, 218, 214),
+                positive = Color.rgb(129, 199, 132),
             )
         } else {
             WidgetPalette(
@@ -122,6 +151,7 @@ object WidgetRenderers {
                 warning = Color.rgb(179, 38, 30),
                 warningContainer = Color.rgb(255, 218, 214),
                 onWarningContainer = Color.rgb(65, 0, 2),
+                positive = Color.rgb(27, 94, 32),
             )
         }
     }

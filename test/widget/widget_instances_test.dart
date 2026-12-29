@@ -110,10 +110,18 @@ void main() {
 
       expect(bridge.saveSnapshotCalls, 1);
       expect(WidgetSnapshot.tryDecode(bridge.snapshot), isNotNull);
-      expect(bridge.updatedProviders, containsAll(['balance', 'budget']));
+      expect(
+        bridge.updatedProviders,
+        containsAll(['balance', 'balanceQuickAdd', 'quickAdd', 'budget']),
+      );
       expect(bridge.scheduledUpdates['balance'], hasLength(24));
+      expect(bridge.scheduledUpdates['balanceQuickAdd'], hasLength(24));
       expect(bridge.scheduledUpdates['budget'], hasLength(24));
       expect(bridge.scheduledUpdates['balance']!.first, DateTime(2027, 1, 1));
+      expect(
+        bridge.scheduledUpdates['balanceQuickAdd']!.first,
+        DateTime(2027, 1, 1),
+      );
       expect(bridge.scheduledUpdates['budget']!.first, DateTime(2027, 1, 1));
     },
   );

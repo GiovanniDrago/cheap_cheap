@@ -76,6 +76,7 @@ class BalanceWidgetProvider : HomeWidgetProvider() {
             views.setTextViewText(R.id.balance_amount, "—")
             views.setTextColor(R.id.balance_title, palette.onSurface)
             views.setTextColor(R.id.balance_amount, palette.onSurface)
+            WidgetRenderers.hideBalanceEmphasis(views)
             views.setContentDescription(R.id.widget_root, title)
             return views
         }
@@ -90,12 +91,14 @@ class BalanceWidgetProvider : HomeWidgetProvider() {
             val title = context.getString(R.string.widget_month_balance_label)
             views.setTextViewText(R.id.balance_title, title)
             views.setTextViewText(R.id.balance_amount, snapshot.labels.refreshNeeded)
+            WidgetRenderers.hideBalanceEmphasis(views)
             views.setContentDescription(R.id.widget_root, snapshot.labels.refreshNeeded)
             return views
         }
 
         views.setTextViewText(R.id.balance_title, entry.monthLabel)
         views.setTextViewText(R.id.balance_amount, entry.amountText)
+        WidgetRenderers.applyBalanceEmphasis(views, entry, palette)
         views.setContentDescription(R.id.widget_root, entry.accessibilityText)
         return views
     }

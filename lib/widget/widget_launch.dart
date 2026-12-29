@@ -1,14 +1,19 @@
 import 'package:cheapcheap/models/budget.dart';
 import 'package:cheapcheap/services/widget_bridge.dart';
 
-enum WidgetLaunchKind { balance, budget }
+enum WidgetLaunchKind { balance, budget, addExpense }
 
 class WidgetLaunch {
   const WidgetLaunch.balance()
     : kind = WidgetLaunchKind.balance,
       widgetId = null;
 
-  const WidgetLaunch.budget(int this.widgetId) : kind = WidgetLaunchKind.budget;
+  const WidgetLaunch.budget(int this.widgetId)
+    : kind = WidgetLaunchKind.budget;
+
+  const WidgetLaunch.addExpense()
+    : kind = WidgetLaunchKind.addExpense,
+      widgetId = null;
 
   final WidgetLaunchKind kind;
   final int? widgetId;
@@ -22,6 +27,9 @@ class WidgetLaunch {
     if (action == 'balance') {
       return const WidgetLaunch.balance();
     }
+    if (action == 'add-expense') {
+      return const WidgetLaunch.addExpense();
+    }
     if (action == 'budget') {
       final id = int.tryParse(uri.queryParameters['widgetId'] ?? '');
       if (id == null) return null;
@@ -31,7 +39,7 @@ class WidgetLaunch {
   }
 }
 
-enum WidgetLaunchDestination { none, home, budget }
+enum WidgetLaunchDestination { none, home, budget, addExpense }
 
 class WidgetLaunchResult {
   const WidgetLaunchResult.none()
@@ -44,6 +52,10 @@ class WidgetLaunchResult {
 
   const WidgetLaunchResult.budget(this.budget)
     : destination = WidgetLaunchDestination.budget;
+
+  const WidgetLaunchResult.addExpense()
+    : destination = WidgetLaunchDestination.addExpense,
+      budget = null;
 
   final WidgetLaunchDestination destination;
   final Budget? budget;
@@ -60,6 +72,9 @@ Future<WidgetLaunchResult> resolveWidgetLaunch({
   }
   if (launch.kind == WidgetLaunchKind.balance) {
     return const WidgetLaunchResult.home();
+  }
+  if (launch.kind == WidgetLaunchKind.addExpense) {
+    return const WidgetLaunchResult.addExpense();
   }
   final widgetId = launch.widgetId;
   if (widgetId == null) {

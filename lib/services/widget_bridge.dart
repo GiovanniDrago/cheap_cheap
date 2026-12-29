@@ -18,15 +18,25 @@ abstract class WidgetBridge {
 
   Future<void> updateBalanceWidget();
 
+  Future<void> updateBalanceQuickAddWidget();
+
+  Future<void> updateQuickAddWidget();
+
   Future<void> updateBudgetWidget();
 
   Future<void> scheduleBalanceWidgetUpdates(List<DateTime> times);
+
+  Future<void> scheduleBalanceQuickAddWidgetUpdates(List<DateTime> times);
 
   Future<void> scheduleBudgetWidgetUpdates(List<DateTime> times);
 
   Future<bool> isPinWidgetSupported();
 
   Future<void> pinBalanceWidget();
+
+  Future<void> pinBalanceQuickAddWidget();
+
+  Future<void> pinQuickAddWidget();
 
   Future<void> pinBudgetWidget(BudgetWidgetConfiguration config);
 
@@ -100,6 +110,20 @@ class HomeWidgetBridge implements WidgetBridge {
   }
 
   @override
+  Future<void> updateBalanceQuickAddWidget() async {
+    await HomeWidget.updateWidget(
+      qualifiedAndroidName: AppConfig.widgetBalanceQuickAddProvider,
+    );
+  }
+
+  @override
+  Future<void> updateQuickAddWidget() async {
+    await HomeWidget.updateWidget(
+      qualifiedAndroidName: AppConfig.widgetQuickAddProvider,
+    );
+  }
+
+  @override
   Future<void> updateBudgetWidget() async {
     await HomeWidget.updateWidget(
       qualifiedAndroidName: AppConfig.widgetBudgetProvider,
@@ -111,6 +135,14 @@ class HomeWidgetBridge implements WidgetBridge {
     await HomeWidget.scheduleWidgetUpdates(
       times,
       qualifiedAndroidName: AppConfig.widgetBalanceProvider,
+    );
+  }
+
+  @override
+  Future<void> scheduleBalanceQuickAddWidgetUpdates(List<DateTime> times) async {
+    await HomeWidget.scheduleWidgetUpdates(
+      times,
+      qualifiedAndroidName: AppConfig.widgetBalanceQuickAddProvider,
     );
   }
 
@@ -131,6 +163,20 @@ class HomeWidgetBridge implements WidgetBridge {
   Future<void> pinBalanceWidget() async {
     await HomeWidget.requestPinWidget(
       qualifiedAndroidName: AppConfig.widgetBalanceProvider,
+    );
+  }
+
+  @override
+  Future<void> pinBalanceQuickAddWidget() async {
+    await HomeWidget.requestPinWidget(
+      qualifiedAndroidName: AppConfig.widgetBalanceQuickAddProvider,
+    );
+  }
+
+  @override
+  Future<void> pinQuickAddWidget() async {
+    await HomeWidget.requestPinWidget(
+      qualifiedAndroidName: AppConfig.widgetQuickAddProvider,
     );
   }
 

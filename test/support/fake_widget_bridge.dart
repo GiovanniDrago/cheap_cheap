@@ -11,6 +11,8 @@ class FakeWidgetBridge implements WidgetBridge {
   final Map<String, List<DateTime>> scheduledUpdates = {};
   bool pinSupported = true;
   int pinBalanceCalls = 0;
+  int pinBalanceQuickAddCalls = 0;
+  int pinQuickAddCalls = 0;
   final List<BudgetWidgetConfiguration> pinnedBudgetConfigs = [];
   BudgetWidgetConfiguration? pendingBudgetConfig;
   int? configuredWidgetId;
@@ -65,6 +67,16 @@ class FakeWidgetBridge implements WidgetBridge {
   }
 
   @override
+  Future<void> updateBalanceQuickAddWidget() async {
+    updatedProviders.add('balanceQuickAdd');
+  }
+
+  @override
+  Future<void> updateQuickAddWidget() async {
+    updatedProviders.add('quickAdd');
+  }
+
+  @override
   Future<void> updateBudgetWidget() async {
     updatedProviders.add('budget');
   }
@@ -72,6 +84,11 @@ class FakeWidgetBridge implements WidgetBridge {
   @override
   Future<void> scheduleBalanceWidgetUpdates(List<DateTime> times) async {
     scheduledUpdates['balance'] = List<DateTime>.of(times);
+  }
+
+  @override
+  Future<void> scheduleBalanceQuickAddWidgetUpdates(List<DateTime> times) async {
+    scheduledUpdates['balanceQuickAdd'] = List<DateTime>.of(times);
   }
 
   @override
@@ -85,6 +102,16 @@ class FakeWidgetBridge implements WidgetBridge {
   @override
   Future<void> pinBalanceWidget() async {
     pinBalanceCalls += 1;
+  }
+
+  @override
+  Future<void> pinBalanceQuickAddWidget() async {
+    pinBalanceQuickAddCalls += 1;
+  }
+
+  @override
+  Future<void> pinQuickAddWidget() async {
+    pinQuickAddCalls += 1;
   }
 
   @override

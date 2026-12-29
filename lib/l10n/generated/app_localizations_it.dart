@@ -572,11 +572,25 @@ class AppLocalizationsIt extends AppLocalizations {
   String get widgetMonthBalanceName => 'Saldo del mese';
 
   @override
+  String get widgetMonthBalanceQuickAddName => 'Saldo del mese con +';
+
+  @override
+  String get widgetQuickAddName => 'Scorciatoia aggiungi spesa';
+
+  @override
   String get widgetBudgetName => 'Budget';
 
   @override
   String get widgetMonthBalanceDescription =>
       'Mostra il saldo del mese corrente';
+
+  @override
+  String get widgetMonthBalanceQuickAddDescription =>
+      'Mostra il saldo del mese corrente con un pulsante per aggiungere una spesa';
+
+  @override
+  String get widgetQuickAddDescription =>
+      'Apre il modulo Aggiungi spesa con un tocco';
 
   @override
   String get widgetBudgetDescription =>
@@ -594,6 +608,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get widgetAddMonthBalance => 'Aggiungi widget saldo mese';
+
+  @override
+  String get widgetAddMonthBalanceQuickAdd =>
+      'Aggiungi widget saldo mese con +';
+
+  @override
+  String get widgetAddQuickAdd => 'Aggiungi scorciatoia aggiungi spesa';
 
   @override
   String get widgetAddBudget => 'Aggiungi widget budget';
@@ -678,6 +699,27 @@ class AppLocalizationsIt extends AppLocalizations {
   String get widgetPlaceholder => '—';
 
   @override
+  String get widgetAddExpenseA11y => 'Aggiungi spesa';
+
+  @override
+  String get widgetPreviewSampleMonth => 'Dicembre 2026';
+
+  @override
+  String get widgetPreviewSamplePositiveAmount => '+1.250,00 €';
+
+  @override
+  String get widgetPreviewSampleBudgetTitle => 'Spesa';
+
+  @override
+  String get widgetPreviewSampleBudgetSpent => 'Spesi: 120,00 €';
+
+  @override
+  String get widgetPreviewSampleBudgetLimit => 'Limite: 300,00 €';
+
+  @override
+  String get widgetPreviewSampleBudgetPercent => '40%';
+
+  @override
   String get widgetSaveError =>
       'Impossibile salvare la configurazione del widget. Riprova.';
 
@@ -688,6 +730,21 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String widgetBalanceA11y(String month, String amount) {
     return 'Saldo del mese per $month: $amount';
+  }
+
+  @override
+  String widgetBalancePositiveA11y(String month, String amount) {
+    return 'Saldo del mese per $month: positivo, $amount';
+  }
+
+  @override
+  String widgetBalanceNegativeA11y(String month, String amount) {
+    return 'Saldo del mese per $month: negativo, $amount';
+  }
+
+  @override
+  String widgetBalanceZeroA11y(String month, String amount) {
+    return 'Saldo del mese per $month: zero, $amount';
   }
 
   @override

@@ -55,9 +55,24 @@ void main() {
   test('Android widget chooser strings match ARB values for both locales', () {
     const mappings = <String, String>{
       'widget_month_balance_label': 'widgetMonthBalanceName',
+      'widget_month_balance_quick_add_label':
+          'widgetMonthBalanceQuickAddName',
+      'widget_quick_add_label': 'widgetQuickAddName',
       'widget_budget_label': 'widgetBudgetName',
       'widget_month_balance_description': 'widgetMonthBalanceDescription',
+      'widget_month_balance_quick_add_description':
+          'widgetMonthBalanceQuickAddDescription',
+      'widget_quick_add_description': 'widgetQuickAddDescription',
       'widget_budget_description': 'widgetBudgetDescription',
+      'widget_add_expense_a11y': 'widgetAddExpenseA11y',
+      'widget_preview_sample_month': 'widgetPreviewSampleMonth',
+      'widget_preview_sample_positive_amount':
+          'widgetPreviewSamplePositiveAmount',
+      'widget_preview_sample_budget_title': 'widgetPreviewSampleBudgetTitle',
+      'widget_preview_sample_budget_spent': 'widgetPreviewSampleBudgetSpent',
+      'widget_preview_sample_budget_limit': 'widgetPreviewSampleBudgetLimit',
+      'widget_preview_sample_budget_percent':
+          'widgetPreviewSampleBudgetPercent',
     };
     final androidEn = _readAndroidStrings(
       'android/app/src/main/res/values/strings.xml',

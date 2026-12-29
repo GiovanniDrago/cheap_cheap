@@ -6,6 +6,7 @@ import 'package:cheapcheap/services/widget_bridge.dart';
 import 'package:cheapcheap/state/app_state.dart';
 import 'package:cheapcheap/theme/app_theme.dart';
 import 'package:cheapcheap/ui/budget_stats_screen.dart';
+import 'package:cheapcheap/ui/expense_form_screen.dart';
 import 'package:cheapcheap/ui/main_shell.dart';
 import 'package:cheapcheap/widget/widget_launch.dart';
 import 'package:flutter/material.dart';
@@ -90,6 +91,15 @@ class _CheapCheapAppState extends State<CheapCheapApp> {
         navigator.push(
           MaterialPageRoute<void>(
             builder: (_) => BudgetStatsScreen(budget: budget),
+          ),
+        );
+        return;
+      case WidgetLaunchDestination.addExpense:
+        _mainShellController.select(0);
+        navigator.popUntil((route) => route.isFirst);
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => ExpenseFormScreen(initialMonth: DateTime.now()),
           ),
         );
         return;

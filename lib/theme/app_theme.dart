@@ -60,6 +60,9 @@ final class AppTheme {
 
   static WidgetPalette paletteFor(ThemeData theme) {
     final scheme = theme.colorScheme;
+    final positive = theme.brightness == Brightness.dark
+        ? const Color(0xFF81C784)
+        : const Color(0xFF1B5E20);
     return WidgetPalette(
       surface: scheme.surface.toARGB32(),
       onSurface: scheme.onSurface.toARGB32(),
@@ -71,6 +74,7 @@ final class AppTheme {
       warning: scheme.error.toARGB32(),
       warningContainer: scheme.errorContainer.toARGB32(),
       onWarningContainer: scheme.onErrorContainer.toARGB32(),
+      positive: positive.toARGB32(),
     );
   }
 
