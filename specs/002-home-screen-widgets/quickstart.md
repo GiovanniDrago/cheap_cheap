@@ -31,9 +31,9 @@ Expected outcome:
 
 The `Android Test Build` workflow (`.github/workflows/android-test-build.yml`) produces a temporary arm64 test APK without creating tags or changing any GitHub release:
 
-1. Push the branch to GitHub, open the repository's **Actions** tab, select **Android Test Build**, and choose **Run workflow** for the desired branch.
-2. Wait for `flutter analyze`, `flutter test`, and the arm64 release-signed build to finish.
-3. Download the artifact named `cheapcheap-test-<run_number>` from the run summary and extract `cheapcheap-<version>-test.<run_number>-arm64.apk`.
+1. Push the `002-home-screen-widgets` branch to GitHub (the push trigger starts the build) or, once the workflow is on the default branch, open the repository's **Actions** tab, select **Android Test Build**, and choose **Run workflow** for the desired branch.
+2. Wait for `flutter analyze`, `flutter test`, and the release-signed APK build to finish.
+3. Download the artifact named `cheapcheap-test-<run_number>` from the run summary and extract `CheapCheap-<version>-test.<run_number>-arm64.apk`.
 4. Install it on an arm64 Android phone. The test build uses the latest `vX.Y.Z` release tag to derive the next patch version and version code (for example above `v2.4.0` it builds `2.4.1-test.<run>` with code `20401`), so with the same release signing key it can update the existing app while keeping local data; the next official patch release can replace it.
 5. If the keystore secrets are missing or the workflow fails, inspect the workflow logs before downloading; no release assets are affected by a failed test build.
 
