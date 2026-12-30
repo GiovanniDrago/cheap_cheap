@@ -1,0 +1,2 @@
+- Separate the offline F-Droid build from the cloud-enabled GitHub build.
+- Remove network access and cloud sync from the F-Droid build.

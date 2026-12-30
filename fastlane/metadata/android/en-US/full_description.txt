@@ -14,3 +14,5 @@ Features:
 - Reminder scheduling with local notifications for recurring finance habits
 - Profile progression with quests, experience points, and stat changes tied to spending
 - App personalization through theme, theme mode, language, and currency settings
+
+Note: the F-Droid build works fully offline. Cloud sync is available in the GitHub build.

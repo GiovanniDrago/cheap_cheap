@@ -173,8 +173,13 @@ def validate_metadata(metadata_path: Path, repo_root: Path, check_downloads: boo
     anti_features = data.get("AntiFeatures", [])
     if isinstance(anti_features, dict):
         anti_features = list(anti_features)
-    if not isinstance(anti_features, list) or "NonFreeNet" not in anti_features:
-        fail("AntiFeatures must include NonFreeNet for the optional Supabase backend")
+    if not isinstance(anti_features, list):
+        fail("AntiFeatures must be a list when present")
+    if any(name in anti_features for name in ("NonFreeNet", "TetheredNet")):
+        fail(
+            "F-Droid variant is offline and must not declare "
+            "NonFreeNet or TetheredNet"
+        )
 
     package_id = metadata_path.stem
     builds = data["Builds"]
@@ -230,20 +235,29 @@ def validate_metadata(metadata_path: Path, repo_root: Path, check_downloads: boo
                 fail(f"Unknown ABI code suffix in versionCode {version_code}")
             abi, target_platform = expected_abi[abi_code]
             expected_output = (
-                f"build/app/outputs/flutter-apk/app-{abi}-release.apk"
+                f"build/app/outputs/flutter-apk/app-{abi}-fdroid-release.apk"
             )
             if build.get("output") != expected_output:
                 fail(f"Unexpected output path for {abi}: {build.get('output')}")
-            if f'--target-platform="{target_platform}"' not in " ".join(
-                build.get("build", [])
-            ):
+            build_command = " ".join(str(item) for item in build.get("build", []))
+            if f'--target-platform="{target_platform}"' not in build_command:
                 fail(f"Missing target platform {target_platform} for {abi}")
+            if "--flavor fdroid" not in build_command:
+                fail(f"F-Droid build must use --flavor fdroid for {abi}")
+            if "--target lib/main_fdroid.dart" not in build_command:
+                fail(f"F-Droid build must use offline target lib/main_fdroid.dart for {abi}")
             if build.get("submodules") is not True:
                 fail("Build blocks must enable the .flutter git submodule")
 
+            expected_binary_asset = f"cheapcheap-offline-{abi}-release.apk"
             binary_url = str(build["binary"]).replace("%v", str(build["versionName"]))
             if not binary_url.startswith("https://"):
                 fail(f"Binary URL must be HTTPS: {binary_url}")
+            if not binary_url.endswith(f"/{expected_binary_asset}"):
+                fail(
+                    f"Binary URL for {abi} must point to the offline asset "
+                    f"{expected_binary_asset}: {binary_url}"
+                )
 
             if not check_downloads:
                 continue
@@ -258,6 +272,9 @@ def validate_metadata(metadata_path: Path, repo_root: Path, check_downloads: boo
                 fail(f"APK versionName mismatch for {abi}")
             if apk.get_androidversion_code() != str(version_code):
                 fail(f"APK versionCode mismatch for {abi}")
+            permissions = set(apk.get_permissions() or [])
+            if "android.permission.INTERNET" in permissions:
+                fail(f"Offline F-Droid APK for {abi} must not request INTERNET")
             certificates = apk.get_certificates()
             if len(certificates) != 1:
                 fail(f"Expected exactly one signing certificate in {abi} APK")

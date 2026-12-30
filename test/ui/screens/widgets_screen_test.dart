@@ -1,6 +1,7 @@
 import 'package:cheapcheap/l10n/generated/app_localizations.dart';
 import 'package:cheapcheap/models/budget.dart';
 import 'package:cheapcheap/models/widget_models.dart';
+import 'package:cheapcheap/services/update_service.dart';
 import 'package:cheapcheap/services/widget_bridge.dart';
 import 'package:cheapcheap/state/app_state.dart';
 import 'package:cheapcheap/theme/app_theme.dart';
@@ -312,6 +313,7 @@ void main() {
         providers: [
           ChangeNotifierProvider<AppState>.value(value: state),
           Provider<WidgetBridge>.value(value: bridge),
+          Provider<UpdateService>.value(value: const NoopUpdateService()),
         ],
         child: MaterialApp(
           locale: const Locale('en'),

@@ -17,6 +17,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.41.6'
+          channel: 'stable'
           cache: true
 
       - name: Install dependencies
@@ -27,3 +28,50 @@ jobs:
 
       - name: Run tests
         run: flutter test
+
+  verify-variants:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build F-Droid offline APK (arm64)
+        run: |
+          flutter build apk --release \
+            --flavor fdroid \
+            --target lib/main_fdroid.dart \
+            --split-per-abi \
+            --target-platform android-arm64
+
+      - name: Build GitHub cloud APK (arm64)
+        run: |
+          flutter build apk --release \
+            --flavor github \
+            --target lib/main.dart \
+            --split-per-abi \
+            --target-platform android-arm64
+
+      - name: Verify variant permissions
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          aapt=$(ls "$sdk"/build-tools/*/aapt2 | sort -V | tail -n 1)
+          offline_apk=build/app/outputs/flutter-apk/app-arm64-v8a-fdroid-release.apk
+          cloud_apk=build/app/outputs/flutter-apk/app-arm64-v8a-github-release.apk
+          if "$aapt" dump permissions "$offline_apk" | grep -Eq 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)'; then
+            echo "Offline F-Droid APK must not request network permissions" >&2
+            exit 1
+          fi
+          if ! "$aapt" dump permissions "$cloud_apk" | grep -q 'android\.permission\.INTERNET'; then
+            echo "GitHub cloud APK must request INTERNET" >&2
+            exit 1
+          fi

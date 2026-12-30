@@ -177,7 +177,7 @@ class _AccountScreenState extends State<AccountScreen> {
     });
 
     try {
-      final service = state.supabaseService;
+      final service = state.cloudService;
       if (service == null) return;
 
       await service.signIn(email, password);
@@ -230,7 +230,7 @@ class _AccountScreenState extends State<AccountScreen> {
     });
 
     try {
-      final service = state.supabaseService;
+      final service = state.cloudService;
       if (service == null) return;
 
       final hasSession = await service.signUp(email, password);
@@ -265,7 +265,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _signOut(AppState state) async {
-    final service = state.supabaseService;
+    final service = state.cloudService;
     if (service == null) return;
 
     await service.signOut();

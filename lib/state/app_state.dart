@@ -16,7 +16,7 @@ import 'package:cheapcheap/models/stat_key.dart';
 import 'package:cheapcheap/models/trophy.dart';
 import 'package:cheapcheap/services/notification_service.dart';
 import 'package:cheapcheap/services/storage_service.dart';
-import 'package:cheapcheap/services/supabase_service.dart';
+import 'package:cheapcheap/services/cloud_sync_service.dart';
 import 'package:cheapcheap/services/trophy_service.dart';
 import 'package:cheapcheap/utils/date_utils.dart';
 import 'package:flutter/material.dart';
@@ -24,11 +24,11 @@ import 'package:flutter/material.dart';
 enum SyncStatus { idle, syncing, synced, error }
 
 class AppState extends ChangeNotifier {
-  AppState._(this._storage, {SupabaseService? supabaseService})
-    : _supabaseService = supabaseService;
+  AppState._(this._storage, {CloudSyncService? cloudService})
+    : _cloudService = cloudService;
 
   final StorageService _storage;
-  final SupabaseService? _supabaseService;
+  final CloudSyncService? _cloudService;
 
   List<Category> categories = [];
   List<Expense> expenses = [];
@@ -51,15 +51,16 @@ class AppState extends ChangeNotifier {
   DateTime? get lastSyncTime => _lastSyncTime;
   String? get syncEmail => _syncEmail;
   String? get syncErrorMessage => _syncErrorMessage;
-  bool get isSignedIn => _supabaseService?.isSignedIn ?? false;
-  SupabaseService? get supabaseService => _supabaseService;
+  bool get isSignedIn => _cloudService?.isSignedIn ?? false;
+  bool get cloudEnabled => _cloudService != null;
+  CloudSyncService? get cloudService => _cloudService;
 
   static Future<AppState> create({
-    SupabaseService? supabaseService,
+    CloudSyncService? cloudService,
     bool syncNotifications = true,
   }) async {
     final storage = await StorageService.create();
-    final state = AppState._(storage, supabaseService: supabaseService);
+    final state = AppState._(storage, cloudService: cloudService);
     await state._load(syncNotifications: syncNotifications);
     return state;
   }
@@ -128,7 +129,7 @@ class AppState extends ChangeNotifier {
     if (lastSync != null && lastSync.isNotEmpty) {
       _lastSyncTime = DateTime.tryParse(lastSync);
     }
-    if (_supabaseService?.isSignedIn ?? false) {
+    if (_cloudService?.isSignedIn ?? false) {
       _syncStatus = SyncStatus.synced;
     }
   }
@@ -675,7 +676,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> pushToCloud() async {
-    final service = _supabaseService;
+    final service = _cloudService;
     if (service == null || !service.isSignedIn) return;
 
     _syncStatus = SyncStatus.syncing;
@@ -696,7 +697,7 @@ class AppState extends ChangeNotifier {
       await service.pushAppData(appId, 'state', _buildStateData());
 
       _lastSyncTime = DateTime.now();
-      _syncEmail = service.currentUser?.email;
+      _syncEmail = service.currentUserEmail;
       _syncStatus = SyncStatus.synced;
       await _persistSyncMeta();
     } catch (e) {
@@ -708,7 +709,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> pullFromCloud() async {
-    final service = _supabaseService;
+    final service = _cloudService;
     if (service == null || !service.isSignedIn) return;
 
     _syncStatus = SyncStatus.syncing;
@@ -738,7 +739,7 @@ class AppState extends ChangeNotifier {
       }
 
       _lastSyncTime = DateTime.now();
-      _syncEmail = service.currentUser?.email;
+      _syncEmail = service.currentUserEmail;
       _syncStatus = SyncStatus.synced;
       await _persistSyncMeta();
       await _syncReminders();
@@ -752,7 +753,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<bool> hasCloudData() async {
-    final service = _supabaseService;
+    final service = _cloudService;
     if (service == null || !service.isSignedIn) return false;
 
     final appId = await service.getApplicationId();
@@ -772,7 +773,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> syncNow() async {
-    final service = _supabaseService;
+    final service = _cloudService;
     if (service == null || !service.isSignedIn) return;
 
     try {
@@ -794,7 +795,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> registerAppLink() async {
-    final service = _supabaseService;
+    final service = _cloudService;
     if (service == null || !service.isSignedIn) return;
 
     final appId = await service.getApplicationId();
@@ -807,7 +808,7 @@ class AppState extends ChangeNotifier {
     }
 
     await service.registerAppLink(appId);
-    _syncEmail = service.currentUser?.email;
+    _syncEmail = service.currentUserEmail;
     await _persistSyncMeta();
   }
 

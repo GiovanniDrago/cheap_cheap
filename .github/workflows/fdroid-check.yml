@@ -3,6 +3,8 @@ name: F-Droid Metadata Check
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - 'fdroid/metadata/**'
       - '.github/workflows/fdroid-check.yml'

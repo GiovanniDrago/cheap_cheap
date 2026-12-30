@@ -24,6 +24,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final state = context.watch<AppState>();
+    final updateService = context.read<UpdateService>();
     final themeLabels = _themeLabels(strings);
 
     return Scaffold(
@@ -192,17 +193,21 @@ class SettingsScreen extends StatelessWidget {
               MaterialPageRoute<void>(builder: (_) => const WidgetsScreen()),
             ),
           ),
-          const SizedBox(height: 24),
-          Text(strings.account, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.cloud_outlined),
-            title: Text(strings.cloudSync),
-            subtitle: Text(_syncSubtitle(strings, state)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const AccountScreen())),
-          ),
+          if (state.cloudEnabled) ...[
+            const SizedBox(height: 24),
+            Text(strings.account, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            ListTile(
+              key: const ValueKey('open-account-screen'),
+              leading: const Icon(Icons.cloud_outlined),
+              title: Text(strings.cloudSync),
+              subtitle: Text(_syncSubtitle(strings, state)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AccountScreen()),
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           Text(
             strings.reminders,
@@ -245,10 +250,10 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.system_update),
             title: Text(strings.checkForUpdates),
-            onTap: () => UpdateService.check(context, silent: false),
+            onTap: () => updateService.check(context, silent: false),
           ),
           FutureBuilder<String>(
-            future: UpdateService.currentVersion,
+            future: updateService.currentVersion,
             builder: (context, snapshot) {
               final version = snapshot.data ?? '';
               return ListTile(

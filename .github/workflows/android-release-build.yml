@@ -41,22 +41,27 @@ jobs:
           echo "BUILD_NUMBER=$build_number" >> $GITHUB_ENV
           echo "SOURCE_DATE_EPOCH=$source_date_epoch" >> $GITHUB_ENV
 
-      - name: Prepare reproducible workspace
+      - name: Prepare reproducible workspace for F-Droid build
         run: |
           sudo mkdir -p /home/vagrant/build
           sudo chown -R "$USER":"$USER" /home/vagrant
-          rsync -a --delete --exclude .git ./ "$REPRO_BUILD_DIR/"
+          mkdir -p "$REPRO_BUILD_DIR"
+          rsync -a --delete --exclude .git --exclude build --exclude .dart_tool \
+            --exclude .pub-cache ./ "$REPRO_BUILD_DIR/"
+          rm -rf "$REPRO_BUILD_DIR/build" "$REPRO_BUILD_DIR/.dart_tool"
 
-      - name: Install dependencies
+      - name: Install dependencies for F-Droid build
         working-directory: ${{ env.REPRO_BUILD_DIR }}
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
 
-      - name: Decode keystore
+      - name: Decode keystore for F-Droid build
         working-directory: ${{ env.REPRO_BUILD_DIR }}
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/cheapcheap.keystore
 
-      - name: Create key.properties
+      - name: Create key.properties for F-Droid build
         working-directory: ${{ env.REPRO_BUILD_DIR }}
         run: |
           echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" > android/key.properties
@@ -64,17 +69,68 @@ jobs:
           echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> android/key.properties
           echo "storeFile=cheapcheap.keystore" >> android/key.properties
 
-      - name: Build release APKs
+      - name: Build F-Droid offline APKs
         working-directory: ${{ env.REPRO_BUILD_DIR }}
         run: |
-          flutter build apk --release --split-per-abi \
+          export PUB_CACHE="$(pwd)/.pub-cache"
+          mkdir -p "$GITHUB_WORKSPACE/dist-offline"
+          for spec in "armeabi-v7a:android-arm" "arm64-v8a:android-arm64" "x86_64:android-x64"; do
+            abi="${spec%%:*}"
+            platform="${spec#*:}"
+            flutter build apk --release --flavor fdroid --target lib/main_fdroid.dart \
+              --split-per-abi --target-platform="$platform" \
+              --build-name "$APP_VERSION" \
+              --build-number "$BUILD_NUMBER"
+            cp "build/app/outputs/flutter-apk/app-${abi}-fdroid-release.apk" \
+              "$GITHUB_WORKSPACE/dist-offline/cheapcheap-offline-${abi}-release.apk"
+          done
+
+      - name: Prepare reproducible workspace for GitHub build
+        run: |
+          rsync -a --delete --exclude .git --exclude build --exclude .dart_tool \
+            --exclude .pub-cache ./ "$REPRO_BUILD_DIR/"
+          rm -rf "$REPRO_BUILD_DIR/build" "$REPRO_BUILD_DIR/.dart_tool"
+
+      - name: Install dependencies for GitHub build
+        working-directory: ${{ env.REPRO_BUILD_DIR }}
+        run: flutter pub get --enforce-lockfile
+
+      - name: Decode keystore for GitHub build
+        working-directory: ${{ env.REPRO_BUILD_DIR }}
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/cheapcheap.keystore
+
+      - name: Create key.properties for GitHub build
+        working-directory: ${{ env.REPRO_BUILD_DIR }}
+        run: |
+          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" > android/key.properties
+          echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/key.properties
+          echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> android/key.properties
+          echo "storeFile=cheapcheap.keystore" >> android/key.properties
+
+      - name: Build GitHub cloud APKs
+        working-directory: ${{ env.REPRO_BUILD_DIR }}
+        run: |
+          flutter build apk --release --flavor github --target lib/main.dart \
+            --split-per-abi \
             --build-name "$APP_VERSION" \
             --build-number "$BUILD_NUMBER"
+
+      - name: Stage GitHub artifacts
+        run: |
+          mkdir -p dist-github
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            cp "$REPRO_BUILD_DIR/build/app/outputs/flutter-apk/app-${abi}-github-release.apk" \
+              "dist-github/app-${abi}-release.apk"
+          done
 
       - name: Upload release artifacts
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            ${{ env.REPRO_BUILD_DIR }}/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
-            ${{ env.REPRO_BUILD_DIR }}/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-            ${{ env.REPRO_BUILD_DIR }}/build/app/outputs/flutter-apk/app-x86_64-release.apk
+            dist-github/app-armeabi-v7a-release.apk
+            dist-github/app-arm64-v8a-release.apk
+            dist-github/app-x86_64-release.apk
+            dist-offline/cheapcheap-offline-armeabi-v7a-release.apk
+            dist-offline/cheapcheap-offline-arm64-v8a-release.apk
+            dist-offline/cheapcheap-offline-x86_64-release.apk

@@ -22,8 +22,18 @@ CheapCheap is a gamified personal finance tracker built with Flutter. It helps y
 
 ```bash
 flutter pub get
-flutter run
+# GitHub cloud build
+flutter run --flavor github --target lib/main.dart
+# Offline F-Droid build
+flutter run --flavor fdroid --target lib/main_fdroid.dart
 ```
+
+## Distribution builds
+
+CheapCheap ships two Android variants from the same source tag:
+
+- **GitHub (`github` flavor)**: includes optional Supabase cloud sync and checks for updates on GitHub. Build with `--flavor github --target lib/main.dart`.
+- **F-Droid (`fdroid` flavor)**: works fully offline, includes no cloud/account UI, removes network permissions, and opens the F-Droid listing for updates. Build with `--flavor fdroid --target lib/main_fdroid.dart`.
 
 ## Releasing Android APKs
 
@@ -31,7 +41,7 @@ flutter run
 ./scripts/tag-release.sh vX.Y.Z
 ```
 
-That command updates `pubspec.yaml`, pushes the version bump commit, creates an annotated tag, and pushes the tag. GitHub Actions then builds the signed `build/app/outputs/flutter-apk/app-release.apk` and publishes it to the GitHub Release for that tag.
+That command updates `pubspec.yaml`, pushes the version bump commit, creates an annotated tag, and pushes the tag. GitHub Actions then builds and publishes signed cloud APKs (`app-<abi>-release.apk`) and offline F-Droid APKs (`cheapcheap-offline-<abi>-release.apk`) for that tag.
 
 The release workflow expects these GitHub secrets:
 

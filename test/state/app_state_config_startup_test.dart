@@ -64,6 +64,8 @@ void main() {
 
       final state = await AppState.create(syncNotifications: false);
 
+      expect(state.cloudEnabled, isFalse);
+      expect(state.isSignedIn, isFalse);
       expect(state.settings.reminders, hasLength(1));
       expect(state.expenses, hasLength(1));
       expect(state.budgets.where((budget) => budget.isEnabled), hasLength(1));

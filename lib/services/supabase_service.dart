@@ -1,27 +1,34 @@
-import 'package:cheapcheap/config.dart';
+import 'package:cheapcheap/cloud/cloud_config.dart';
+import 'package:cheapcheap/services/cloud_sync_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class SupabaseService {
+class SupabaseService implements CloudSyncService {
   SupabaseClient get _client => Supabase.instance.client;
 
   Session? get currentSession => _client.auth.currentSession;
   User? get currentUser => _client.auth.currentUser;
+  @override
   bool get isSignedIn => currentUser != null;
+  @override
+  String? get currentUserEmail => currentUser?.email;
   Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
+  @override
   Future<bool> signUp(String email, String password) async {
     final response = await _client.auth.signUp(
       email: email,
       password: password,
-      emailRedirectTo: AppConfig.emailRedirectUrl,
+      emailRedirectTo: CloudConfig.emailRedirectUrl,
     );
     return response.session != null;
   }
 
+  @override
   Future<void> signIn(String email, String password) async {
     await _client.auth.signInWithPassword(email: email, password: password);
   }
 
+  @override
   Future<void> signOut() async {
     await _client.auth.signOut();
   }
@@ -30,15 +37,17 @@ class SupabaseService {
     return _client
         .from('applications')
         .select()
-        .eq('app_key', AppConfig.appKey)
+        .eq('app_key', CloudConfig.appKey)
         .maybeSingle();
   }
 
+  @override
   Future<String?> getApplicationId() async {
     final app = await getApplication();
     return app?['id'] as String?;
   }
 
+  @override
   Future<void> registerAppLink(String applicationId) async {
     if (!isSignedIn) return;
     final userId = currentUser!.id;
@@ -48,6 +57,7 @@ class SupabaseService {
     });
   }
 
+  @override
   Future<bool> hasCloudData(String applicationId) async {
     final userId = currentUser!.id;
 
@@ -69,7 +79,11 @@ class SupabaseService {
     return prefsRow != null || dataRow != null;
   }
 
-  Future<void> pushPreferences(String applicationId, Map<String, dynamic> preferences) async {
+  @override
+  Future<void> pushPreferences(
+    String applicationId,
+    Map<String, dynamic> preferences,
+  ) async {
     final userId = currentUser!.id;
     await _client.from('app_preferences').upsert({
       'user_id': userId,
@@ -78,6 +92,7 @@ class SupabaseService {
     }, onConflict: 'user_id,application_id');
   }
 
+  @override
   Future<Map<String, dynamic>?> pullPreferences(String applicationId) async {
     final userId = currentUser!.id;
     final row = await _client
@@ -91,6 +106,7 @@ class SupabaseService {
     return Map<String, dynamic>.from(row['preferences'] as Map);
   }
 
+  @override
   Future<void> pushAppData(
     String applicationId,
     String dataType,
@@ -105,6 +121,7 @@ class SupabaseService {
     }, onConflict: 'user_id,application_id,data_type');
   }
 
+  @override
   Future<Map<String, dynamic>?> pullAppData(
     String applicationId,
     String dataType,
