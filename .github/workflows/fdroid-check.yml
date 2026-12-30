@@ -1,0 +1,61 @@
+name: F-Droid Metadata Check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'fdroid/metadata/**'
+      - '.github/workflows/fdroid-check.yml'
+      - 'fastlane/metadata/**'
+      - 'scripts/validate_fdroid_metadata.py'
+  pull_request:
+    paths:
+      - 'fdroid/metadata/**'
+      - '.github/workflows/fdroid-check.yml'
+      - 'fastlane/metadata/**'
+      - 'scripts/validate_fdroid_metadata.py'
+
+jobs:
+  validate-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install fdroidserver
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install fdroidserver==2.4.6
+
+      - name: Run fdroidserver metadata checks
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://gitlab.com/fdroid/fdroiddata.git /tmp/fdroiddata
+          cd /tmp/fdroiddata
+          git sparse-checkout set --no-cone '/config/**' '/config.yml'
+          chmod 600 config.yml
+          mkdir -p metadata
+          cp "$GITHUB_WORKSPACE/fdroid/metadata/com.takasu.cheapcheap.yml" metadata/
+          fdroid readmeta
+          fdroid rewritemeta com.takasu.cheapcheap
+          diff -u "$GITHUB_WORKSPACE/fdroid/metadata/com.takasu.cheapcheap.yml" \
+            metadata/com.takasu.cheapcheap.yml
+          fdroid lint -f com.takasu.cheapcheap
+
+      - name: Validate release assets and fastlane metadata
+        run: |
+          python scripts/validate_fdroid_metadata.py \
+            --metadata fdroid/metadata/com.takasu.cheapcheap.yml \
+            --repo-root .
+
+      # fdroid checkupdates is intentionally not run here: fdroidserver 2.4.6
+      # rewrites GitHub HTTPS URLs to https://u:p@github.com during git clone,
+      # which GitHub rejects with HTTP 401. Tag/version consistency is checked
+      # by scripts/validate_fdroid_metadata.py instead.
