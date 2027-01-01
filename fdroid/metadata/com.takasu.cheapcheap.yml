@@ -10,9 +10,9 @@ RepoType: git
 Repo: https://github.com/GiovanniDrago/cheap_cheap.git
 
 Builds:
-  - versionName: 2.5.2
-    versionCode: 205021
-    commit: 992b78b38fa46e925973301e5822eef8d7b51a74
+  - versionName: 2.5.3
+    versionCode: 205031
+    commit: ff3576fb92e2e252e84fe55bdc17967a37791eda
     submodules: true
     output: build/app/outputs/flutter-apk/app-armeabi-v7a-fdroid-release.apk
     binary: https://github.com/GiovanniDrago/cheap_cheap/releases/download/v%v/cheapcheap-offline-armeabi-v7a-release.apk
@@ -38,9 +38,9 @@ Builds:
         --split-per-abi --target-platform="android-arm" --build-name $$VERSION$$ --build-number
         $(( $$VERCODE$$ / 10 ))
 
-  - versionName: 2.5.2
-    versionCode: 205022
-    commit: 992b78b38fa46e925973301e5822eef8d7b51a74
+  - versionName: 2.5.3
+    versionCode: 205032
+    commit: ff3576fb92e2e252e84fe55bdc17967a37791eda
     submodules: true
     output: build/app/outputs/flutter-apk/app-arm64-v8a-fdroid-release.apk
     binary: https://github.com/GiovanniDrago/cheap_cheap/releases/download/v%v/cheapcheap-offline-arm64-v8a-release.apk
@@ -66,9 +66,9 @@ Builds:
         --split-per-abi --target-platform="android-arm64" --build-name $$VERSION$$
         --build-number $(( $$VERCODE$$ / 10 ))
 
-  - versionName: 2.5.2
-    versionCode: 205023
-    commit: 992b78b38fa46e925973301e5822eef8d7b51a74
+  - versionName: 2.5.3
+    versionCode: 205033
+    commit: ff3576fb92e2e252e84fe55bdc17967a37791eda
     submodules: true
     output: build/app/outputs/flutter-apk/app-x86_64-fdroid-release.apk
     binary: https://github.com/GiovanniDrago/cheap_cheap/releases/download/v%v/cheapcheap-offline-x86_64-release.apk
@@ -103,5 +103,5 @@ VercodeOperation:
   - '%c * 10 + 2'
   - '%c * 10 + 3'
 UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 2.5.2
-CurrentVersionCode: 205023
+CurrentVersion: 2.5.3
+CurrentVersionCode: 205033

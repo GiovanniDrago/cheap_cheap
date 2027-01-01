@@ -61,7 +61,7 @@
 - Remove `AntiFeatures: NonFreeNet`; validator rejects `NonFreeNet`/`TetheredNet` for the offline variant.
 - Metadata uses `--flavor fdroid --target lib/main_fdroid.dart`, output `build/app/outputs/flutter-apk/app-<abi>-fdroid-release.apk`, and binary URLs to `cheapcheap-offline-<abi>-release.apk`.
 - `scripts/validate_fdroid_metadata.py` checks metadata fields, tag/commit match, Fastlane metadata, APK download/package/version/signature, and absence of `INTERNET` permission.
-- GitHub `F-Droid Metadata Check` workflow runs `fdroid readmeta`, `fdroid rewritemeta` diff, `fdroid lint -f`, and the validator. `fdroid checkupdates` is not run locally because fdroidserver 2.4.6 rewrites GitHub URLs with credentials and returns 401; tag/version consistency is checked by the validator, and the F-Droid fork pipeline/upstream environment must confirm `checkupdates`.
+- GitHub `F-Droid Metadata Check` workflow runs `fdroid readmeta`, `fdroid rewritemeta` diff, `fdroid lint -f`, and the validator. Locally, `fdroid checkupdates --allow-dirty com.takasu.cheapcheap` with fdroidserver 2.4.6 confirmed the latest tag/version codes were up to date and produced no metadata diff (using `serverwebroot=/tmp` and `rsync` for status output); the F-Droid fork pipeline/upstream environment should still confirm the same.
 
 ### D8 — Buildserver checks and environment observations
 

@@ -63,10 +63,15 @@ Validation layers:
 - Local metadata/asset validator (requires Python with `fdroidserver`/`androguard`):
 
 ```bash
+# Full validation (downloads and inspects the release APK assets)
 python3 scripts/validate_fdroid_metadata.py \
   --metadata fdroid/metadata/com.takasu.cheapcheap.yml \
-  --repo-root . \
-  --skip-download   # remove --skip-download once release assets exist
+  --repo-root .
+
+# Syntax/tag/fastlane-only check before release assets exist (optional)
+python3 scripts/validate_fdroid_metadata.py \
+  --metadata fdroid/metadata/com.takasu.cheapcheap.yml \
+  --repo-root . --skip-download
 ```
 
 - Full F-Droid recipe validation and reproducible-build comparison require the F-Droid buildserver or a `fdroiddata` fork pipeline; `fdroid build -t -l com.takasu.cheapcheap` is not run by the GitHub workflows.

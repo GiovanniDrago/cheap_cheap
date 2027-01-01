@@ -78,7 +78,7 @@ git diff --exit-code metadata/com.takasu.cheapcheap.yml
 fdroid lint -f com.takasu.cheapcheap
 ```
 
-Expected: no errors and no `rewritemeta` diff. `fdroid checkupdates --allow-dirty com.takasu.cheapcheap` should confirm the latest tagged version/version codes; note that fdroidserver 2.4.6 has a known GitHub credential URL rewrite 401 issue locally, so confirm this in the fork pipeline/F-Droid environment if local execution fails. The repository validator independently checks tag/version/commit consistency.
+Expected: no errors and no `rewritemeta` diff. `serverwebroot=/tmp fdroid checkupdates --allow-dirty com.takasu.cheapcheap` should confirm the latest tagged version/version codes and leave the metadata unchanged (locally validated with fdroidserver 2.4.6; `rsync` must be available for status output). Confirm the same in the fork pipeline/F-Droid environment; the repository validator independently checks tag/version/commit consistency.
 
 ### Full F-Droid build and reproducibility (pending environment)
 

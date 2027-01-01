@@ -126,10 +126,13 @@ def check_fastlane(repo_root: Path, commit: str, current_version_code: int) -> N
         fail("No phone screenshots found in fastlane metadata")
 
     changelog_path = f"{locale}/changelogs/{current_version_code}.txt"
-    if not git_file_exists(repo_root, commit, changelog_path):
+    default_changelog_path = f"{locale}/changelogs/default.txt"
+    if not git_file_exists(repo_root, commit, changelog_path) and not git_file_exists(
+        repo_root, commit, default_changelog_path
+    ):
         print(
             f"[fdroid-metadata] WARNING: missing changelog at {commit[:12]}: "
-            f"{changelog_path}",
+            f"{changelog_path} (and no default.txt)",
             file=sys.stderr,
         )
 
