@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import logging
 import os
@@ -157,6 +158,44 @@ def check_release_tag(repo_url: str, version_name: str, expected_commit: str) ->
         )
 
 
+def git_tree_entries(repo_root: Path, commit: str) -> set[str]:
+    output = run(
+        ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", commit]
+    )
+    entries: set[str] = set()
+    for line in output.splitlines():
+        if not line:
+            continue
+        parts = line.split("/")
+        for index in range(1, len(parts)):
+            entries.add("/".join(parts[:index]))
+        entries.add(line)
+    return entries
+
+
+def check_rm_paths(repo_root: Path, commit: str, builds: list[dict]) -> None:
+    tree = git_tree_entries(repo_root, commit)
+    for build in builds:
+        rm_paths = build.get("rm") or []
+        if not isinstance(rm_paths, list):
+            fail("rm must be a list of paths")
+        for raw_entry in rm_paths:
+            entry = str(raw_entry).rstrip("/")
+            if any(character in entry for character in "*?["):
+                matched = any(
+                    fnmatch.fnmatchcase(path, entry) for path in tree
+                )
+            else:
+                matched = entry in tree or any(
+                    path.startswith(f"{entry}/") for path in tree
+                )
+            if not matched:
+                fail(
+                    f"rm path does not exist at {commit[:12]} "
+                    f"(build {build.get('versionCode')}): {entry}"
+                )
+
+
 def validate_metadata(metadata_path: Path, repo_root: Path, check_downloads: bool) -> None:
     try:
         data = yaml.safe_load(metadata_path.read_text(encoding="utf-8"))
@@ -224,6 +263,7 @@ def validate_metadata(metadata_path: Path, repo_root: Path, check_downloads: boo
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         fail(f"Commit must be a full 40-character lowercase hash: {commit}")
 
+    check_rm_paths(repo_root, commit, builds)
     check_release_tag(str(data["Repo"]), str(data["CurrentVersion"]), commit)
     check_fastlane(repo_root, commit, int(data["CurrentVersionCode"]))
 

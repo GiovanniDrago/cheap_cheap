@@ -109,7 +109,7 @@ Single Flutter project: Dart under `lib/`, tests under `test/`, Android under `a
 
 - [x] T033 [US4] Add `specs/003-distribution-builds/quickstart.md` with automated/local checks, metadata checks, buildserver commands, release asset check, offline device test, and pre-MR gate checklist
 - [x] T034 [US4] Run `flutter analyze`, `flutter test` and verify both variant builds on CI with permission checks; ensure Spec Kit artifacts and README are English-only and consistent with code/metadata
-- [ ] T035 [US4] Run full F-Droid recipe validation with Docker buildserver or `fdroiddata` fork pipeline: `fdroid build -t -l com.takasu.cheapcheap`, scanner check, and offline asset reproducibility comparison (or document fallback to F-Droid signing if not reproducible)
+- [x] T035 [US4] Run full F-Droid recipe validation with Docker buildserver or `fdroiddata` fork pipeline: local Docker buildserver (`fdroidserver` `08c94c9`, Java 21, platform 36/build-tools 36) on 2027-01-01 built all three blocks (`205031`/`205032`/`205033`) after removing non-existent `rm` entries from the metadata; scanner passed, `fdroid build -t com.takasu.cheapcheap` compared each rebuilt binary with the supplied reference binary successfully, and all reference APKs had allowed signer `c7491a8fdc34d68221923ed96b569ee3c36cf344531f002514c8021dc1cd4e2e`
 - [x] T036 [US4] Confirm `fdroid checkupdates --allow-dirty com.takasu.cheapcheap` reports the latest tag version and does not propose different build blocks/version codes; local fdroidserver 2.4.6 run with `serverwebroot=/tmp` and `rsync` exited 0 with no metadata diff (reconfirm in fork pipeline as part of T038)
 - [X] T037 [US2] Install the latest offline release APK on a physical Android device and execute the quickstart offline check in airplane mode; user-reported PASS on 2027-01-01 (local features, no cloud UI, no network permissions, offline use); device/Android version details not recorded
 - [ ] T038 [US4] After T035–T037 pass and explicit user approval, create a fresh `fdroiddata` fork branch from current upstream `master`, copy only `fdroid/metadata/com.takasu.cheapcheap.yml`, verify the fork pipeline, prepare the draft MR body, and open the draft MR (do not open before explicit approval)
@@ -122,7 +122,7 @@ Single Flutter project: Dart under `lib/`, tests under `test/`, Android under `a
 - Phase 2 foundational abstractions block both distribution variants.
 - Phases 3 and 4 both depend on Phase 2 and are independently testable.
 - Phase 5 depends on Phases 3 and 4 and on published release assets.
-- Phase 6 automated quickstart/CI work is complete; T035–T038 are manual/external gates that depend on Phase 5 and, for T038, explicit user approval.
+- Phase 6 automated quickstart/CI work and T035 local buildserver validation are complete; T038 remains an external gate that depends on Phase 5 and explicit user approval.
 - No GitLab `fdroiddata` merge request is opened by T001–T037; T038 is intentionally left unchecked and blocked on user approval.
 
 ## Implementation Strategy

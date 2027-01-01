@@ -80,33 +80,55 @@ fdroid lint -f com.takasu.cheapcheap
 
 Expected: no errors and no `rewritemeta` diff. `serverwebroot=/tmp fdroid checkupdates --allow-dirty com.takasu.cheapcheap` should confirm the latest tagged version/version codes and leave the metadata unchanged (locally validated with fdroidserver 2.4.6; `rsync` must be available for status output). Confirm the same in the fork pipeline/F-Droid environment; the repository validator independently checks tag/version/commit consistency.
 
-### Full F-Droid build and reproducibility (pending environment)
+### Full F-Droid build and reproducibility
 
 With Docker and the F-Droid buildserver image (or in the public fork pipeline):
 
 ```bash
 git clone --depth=1 https://gitlab.com/fdroid/fdroidserver ~/fdroidserver
 sudo docker run --rm -itu vagrant --entrypoint /bin/bash \
-  -v "$PWD":/build:z \
+  -v /path/to/fdroiddata/metadata:/home/vagrant/metadata \
+  -v /path/to/fdroiddata/config.yml:/home/vagrant/config.yml \
   -v ~/fdroidserver:/home/vagrant/fdroidserver:Z \
   registry.gitlab.com/fdroid/fdroidserver:buildserver
 ```
 
-Inside the container:
+The `/path/to/fdroiddata` checkout must contain the copied
+`metadata/com.takasu.cheapcheap.yml` and the `config.yml` from upstream
+`fdroiddata`. Inside the container:
 
 ```bash
 . /etc/profile
-export PATH="$HOME/fdroidserver:$PATH" PYTHONPATH="$HOME/fdroidserver"
-export JAVA_HOME=$(java -XshowSettings:properties -version 2>&1 > /dev/null \
-  | grep 'java.home' | awk -F'=' '{print $2}' | tr -d ' ')
-cd /build
+export PATH="$HOME/fdroidserver:$PATH"
+export PYTHONPATH="$HOME/fdroidserver:$HOME/fdroidserver/examples"
+export serverwebroot=/tmp
+export GRADLE_USER_HOME=/home/vagrant/.gradle
+cd /home/vagrant
+mkdir -p logs tmp unsigned repo build
+# If missing from the image:
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 fdroid readmeta
 fdroid rewritemeta com.takasu.cheapcheap
 fdroid lint -f com.takasu.cheapcheap
-fdroid build -t -l com.takasu.cheapcheap
+fdroid build -t com.takasu.cheapcheap
 ```
 
-Verify that the recipe builds all ABI blocks in `/home/vagrant/build/com.takasu.cheapcheap`, scanner accepts the source with the configured `scanignore`/`scandelete`, and the rebuilt unsigned content matches the developer-signed offline release assets (`binary:` comparison). If reproducibility cannot be achieved, remove `binary:` and `AllowedAPKSigningKeys` from the metadata, document the reason, and accept F-Droid signing with its own key.
+Run `fdroid build -t` without `-l` so all three ABI build blocks are built
+(`-l` selects only the last block, `205033`). Run it from
+`/home/vagrant` so the build path is
+`/home/vagrant/build/com.takasu.cheapcheap`, matching the GitHub release
+workflow. Verify that the recipe builds all ABI blocks, the scanner accepts the
+source with the configured `scanignore`/`scandelete`, and each rebuilt binary
+matches the developer-signed offline release asset (the `binary:` comparison
+reports `compared built binary to supplied reference binary successfully` and
+the allowed signer `c7491a8fdc34d68221923ed96b569ee3c36cf344531f002514c8021dc1cd4e2e`).
+If reproducibility cannot be achieved, remove `binary:` and
+`AllowedAPKSigningKeys` from the metadata, document the reason, and accept
+F-Droid signing with its own key.
+
+Local T035 result (2027-01-01): passed for all three blocks
+(`205031`/`205032`/`205033`) with `fdroid build -t com.takasu.cheapcheap` after
+removing the non-existent `rm` entries from the metadata.
 
 Do not open a draft MR until all gates below are complete and the user explicitly approves.
 
@@ -141,7 +163,7 @@ The offline APK is suitable for direct device testing. It uses the same package 
 - [ ] `flutter analyze` and `flutter test` pass on the release commit.
 - [ ] `Flutter Check` and `F-Droid Metadata Check` are green on `main`.
 - [ ] F-Droid static checks and repository validator pass with downloaded assets.
-- [ ] Full buildserver/fork pipeline build and reproducibility result recorded (or documented fallback).
+- [x] Full buildserver/fork pipeline build and reproducibility result recorded: local Docker buildserver T035 passed on 2027-01-01 for all three ABI blocks after removing the non-existent `rm` entries; fork pipeline stamp still required in T038.
 - [ ] `fdroid checkupdates` confirmed in F-Droid environment/pipeline.
 - [x] Physical-device offline validation recorded as passing (user-reported on 2027-01-01; device/Android version details not recorded).
 - [ ] Fork branch created from current upstream `fdroid/fdroiddata:master`, only `metadata/com.takasu.cheapcheap.yml` changed, fork public/branch unprotected.
