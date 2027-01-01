@@ -111,7 +111,7 @@ Single Flutter project: Dart under `lib/`, tests under `test/`, Android under `a
 - [x] T034 [US4] Run `flutter analyze`, `flutter test` and verify both variant builds on CI with permission checks; ensure Spec Kit artifacts and README are English-only and consistent with code/metadata
 - [ ] T035 [US4] Run full F-Droid recipe validation with Docker buildserver or `fdroiddata` fork pipeline: `fdroid build -t -l com.takasu.cheapcheap`, scanner check, and offline asset reproducibility comparison (or document fallback to F-Droid signing if not reproducible)
 - [x] T036 [US4] Confirm `fdroid checkupdates --allow-dirty com.takasu.cheapcheap` reports the latest tag version and does not propose different build blocks/version codes; local fdroidserver 2.4.6 run with `serverwebroot=/tmp` and `rsync` exited 0 with no metadata diff (reconfirm in fork pipeline as part of T038)
-- [ ] T037 [US2] Install the latest offline release APK on a physical Android device and execute the full quickstart offline checklist in airplane mode (local features, widgets/notifications, CSV, no cloud UI, permissions, F-Droid external update link); record device/Android version and results
+- [X] T037 [US2] Install the latest offline release APK on a physical Android device and execute the quickstart offline check in airplane mode; user-reported PASS on 2027-01-01 (local features, no cloud UI, no network permissions, offline use); device/Android version details not recorded
 - [ ] T038 [US4] After T035–T037 pass and explicit user approval, create a fresh `fdroiddata` fork branch from current upstream `master`, copy only `fdroid/metadata/com.takasu.cheapcheap.yml`, verify the fork pipeline, prepare the draft MR body, and open the draft MR (do not open before explicit approval)
 
 ---

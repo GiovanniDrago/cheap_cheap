@@ -143,7 +143,7 @@ The offline APK is suitable for direct device testing. It uses the same package 
 - [ ] F-Droid static checks and repository validator pass with downloaded assets.
 - [ ] Full buildserver/fork pipeline build and reproducibility result recorded (or documented fallback).
 - [ ] `fdroid checkupdates` confirmed in F-Droid environment/pipeline.
-- [ ] Physical-device offline validation recorded.
+- [x] Physical-device offline validation recorded as passing (user-reported on 2027-01-01; device/Android version details not recorded).
 - [ ] Fork branch created from current upstream `fdroid/fdroiddata:master`, only `metadata/com.takasu.cheapcheap.yml` changed, fork public/branch unprotected.
 - [ ] Draft MR body filled with evidence; **do not open it without explicit user approval**.
 
