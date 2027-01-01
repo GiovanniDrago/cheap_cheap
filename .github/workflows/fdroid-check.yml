@@ -34,7 +34,10 @@ jobs:
       - name: Install fdroidserver
         run: |
           python -m pip install --upgrade pip
-          python -m pip install fdroidserver==2.4.6
+          # Pin to the current fdroiddata CI fdroidserver and ruamel.yaml
+          # combination so rewritemeta formatting matches upstream CI.
+          python -m pip install "git+https://gitlab.com/fdroid/fdroidserver.git@08c94c9e0062da004b841727164a55301127d07b"
+          python -m pip install "ruamel.yaml==0.18.10"
 
       - name: Run fdroidserver metadata checks
         run: |
@@ -57,7 +60,7 @@ jobs:
             --metadata fdroid/metadata/com.takasu.cheapcheap.yml \
             --repo-root .
 
-      # fdroid checkupdates is intentionally not run here: fdroidserver 2.4.6
+      # fdroid checkupdates is intentionally not run here: fdroidserver
       # rewrites GitHub HTTPS URLs to https://u:p@github.com during git clone,
       # which GitHub rejects with HTTP 401. Tag/version consistency is checked
       # by scripts/validate_fdroid_metadata.py instead.
