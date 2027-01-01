@@ -75,6 +75,6 @@ python3 scripts/validate_fdroid_metadata.py \
 ```
 
 - Full F-Droid recipe validation and reproducible-build comparison require the F-Droid buildserver or a `fdroiddata` fork pipeline; `fdroid build -t -l com.takasu.cheapcheap` is not run by the GitHub workflows.
-- Before opening a draft F-Droid merge request, copy only `metadata/com.takasu.cheapcheap.yml` into a fresh branch of `fdroiddata` from current upstream `master`, verify the fork pipeline, and record the full build/device validation in `specs/003-distribution-builds/quickstart.md` and `specs/003-distribution-builds/tasks.md`.
+- For future metadata updates, copy only `metadata/com.takasu.cheapcheap.yml` into a fresh branch of `fdroiddata` from current upstream `master`, verify the fork pipeline, and record the validation in `specs/003-distribution-builds/quickstart.md` and `specs/003-distribution-builds/tasks.md`. The current F-Droid submission is tracked in https://gitlab.com/fdroid/fdroiddata/-/merge_requests/65435.
 
 See `specs/003-distribution-builds/` for the complete specification, design decisions, build contract, and validation quickstart.

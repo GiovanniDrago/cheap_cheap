@@ -160,14 +160,14 @@ The offline APK is suitable for direct device testing. It uses the same package 
 
 ## Pre-MR gate
 
-- [ ] `flutter analyze` and `flutter test` pass on the release commit.
-- [ ] `Flutter Check` and `F-Droid Metadata Check` are green on `main`.
-- [ ] F-Droid static checks and repository validator pass with downloaded assets.
-- [x] Full buildserver/fork pipeline build and reproducibility result recorded: local Docker buildserver T035 passed on 2027-01-01 for all three ABI blocks after removing the non-existent `rm` entries; fork pipeline stamp still required in T038.
-- [ ] `fdroid checkupdates` confirmed in F-Droid environment/pipeline.
+- [x] `flutter analyze` and `flutter test` pass on the release commit (CI `Flutter Check` green on `main`).
+- [x] `Flutter Check` and `F-Droid Metadata Check` are green on `main`.
+- [x] F-Droid static checks and repository validator pass with downloaded assets.
+- [x] Full buildserver/fork pipeline build and reproducibility result recorded: local Docker buildserver T035 passed on 2027-01-01 for all three ABI blocks after removing the non-existent `rm` entries, and fork pipeline https://gitlab.com/gdrago279/fdroiddata-cheapcheap/-/pipelines/3271680216 passed all jobs.
+- [x] `fdroid checkupdates` confirmed in F-Droid environment/pipeline (fork pipeline `checkupdates` job succeeded without metadata changes).
 - [x] Physical-device offline validation recorded as passing (user-reported on 2027-01-01; device/Android version details not recorded).
-- [ ] Fork branch created from current upstream `fdroid/fdroiddata:master`, only `metadata/com.takasu.cheapcheap.yml` changed, fork public/branch unprotected.
-- [ ] Draft MR body filled with evidence; **do not open it without explicit user approval**.
+- [x] Fork branch `com.takasu.cheapcheap-2.5.3` created from current upstream `fdroid/fdroiddata:master`, only `metadata/com.takasu.cheapcheap.yml` changed, fork public/branch unprotected.
+- [x] MR body filled with evidence and opened after explicit user approval: https://gitlab.com/fdroid/fdroiddata/-/merge_requests/65435.
 
 ## References
 
