@@ -57,11 +57,14 @@ trust and may have concrete consequences for the user.
 
 ### V. Controlled Updates and Traceable Releases
 
-The update check MUST use GitHub releases over HTTPS, compare semantic versions, and MUST NOT
-install anything automatically. Silent checks MUST run at most once per day; downloads MUST be
-initiated by the user. A failed check MUST be non-blocking and MUST NOT produce repeated
-notifications. Every release MUST be identified by a `vX.Y.Z` tag, MUST produce a signed
-Android APK through the existing pipeline, and MUST include release notes. The version in
+Distribution builds MUST provide a controlled, non-blocking update path. The GitHub cloud build
+MUST check GitHub releases over HTTPS, compare semantic versions, and MUST NOT install anything
+automatically. Silent checks, where supported, MUST run at most once per day; downloads MUST be
+initiated by the user. The F-Droid offline build MUST NOT perform in-app network update checks;
+its update action MAY open the public F-Droid package listing in the user's browser. A failed
+check MUST be non-blocking and MUST NOT produce repeated notifications. Every release MUST be
+identified by a `vX.Y.Z` tag, MUST produce signed Android APKs through the existing pipeline for
+every published distribution variant, and MUST include release notes. The version in
 `pubspec.yaml` MUST be incremented consistently with the published tag.
 
 **Rationale**: predictable, traceable updates reduce the risk of regressions and let the user
@@ -129,4 +132,4 @@ justified, tracked, and explicitly approved; additional complexity MUST be justi
 Compliance MUST be reassessed at least on every release. The runtime reference guide is
 `README.md`, together with this constitution.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-10-31
+**Version**: 1.2.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2027-01-01

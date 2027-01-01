@@ -49,3 +49,27 @@ The release workflow expects these GitHub secrets:
 - `KEYSTORE_PASSWORD`
 - `KEY_PASSWORD`
 - `KEY_ALIAS`
+
+## F-Droid metadata and validation
+
+The F-Droid metadata copy lives at `fdroid/metadata/com.takasu.cheapcheap.yml`. It targets the offline `fdroid` flavor and the developer-signed `cheapcheap-offline-<abi>-release.apk` assets; no `NonFreeNet` or `TetheredNet` anti-feature is declared.
+
+The F-Droid offline APK requests neither `INTERNET` nor `ACCESS_NETWORK_STATE` and exposes no Account/Cloud Sync UI. The GitHub cloud APK keeps Supabase cloud sync and GitHub release update checks. Both variants use the same package ID and signing key, so installing one variant replaces the other.
+
+Validation layers:
+
+- `Flutter Check` GitHub workflow runs `flutter analyze`, `flutter test`, builds arm64 for both flavors, and verifies the offline APK has no network permissions while the cloud APK has `INTERNET`.
+- `F-Droid Metadata Check` GitHub workflow runs `fdroid readmeta`, canonical `fdroid rewritemeta`, `fdroid lint -f`, and `scripts/validate_fdroid_metadata.py` with asset downloads.
+- Local metadata/asset validator (requires Python with `fdroidserver`/`androguard`):
+
+```bash
+python3 scripts/validate_fdroid_metadata.py \
+  --metadata fdroid/metadata/com.takasu.cheapcheap.yml \
+  --repo-root . \
+  --skip-download   # remove --skip-download once release assets exist
+```
+
+- Full F-Droid recipe validation and reproducible-build comparison require the F-Droid buildserver or a `fdroiddata` fork pipeline; `fdroid build -t -l com.takasu.cheapcheap` is not run by the GitHub workflows.
+- Before opening a draft F-Droid merge request, copy only `metadata/com.takasu.cheapcheap.yml` into a fresh branch of `fdroiddata` from current upstream `master`, verify the fork pipeline, and record the full build/device validation in `specs/003-distribution-builds/quickstart.md` and `specs/003-distribution-builds/tasks.md`.
+
+See `specs/003-distribution-builds/` for the complete specification, design decisions, build contract, and validation quickstart.
