@@ -12,8 +12,9 @@
 
 ### Session 2027-01-02
 
-- Q: Should preview entries affect the month total, statistics, budgets, and widgets, or should they stay display-only projections? → A: Display-only projections; they do not affect totals, statistics, budgets, widgets, or past/recorded data.
+- Q: Should preview entries affect the month total, statistics, budgets, and widgets, or should they stay display-only projections? → A: Display-only projections; they do not affect recorded totals, statistics, budgets, widgets, or past/recorded data.
 - Q: When the user taps a preview entry in the month list, what should happen? → A: Open the edit screen of the source recurring transaction; never create a new recorded transaction.
+- Q: Should the month header keep the final-balance preview shown in parentheses next to the month total, including recurring previews? → A: Yes. The primary/effective total stays recorded-only, while the parenthesized final-balance preview MUST include active recurring preview occurrences; statistics, budgets, widgets, and exports remain recorded-only.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -23,7 +24,7 @@ A user records an expense (or income) and marks it as recurring — for example,
 
 **Why this priority**: The reported defect is that previews of recurring entries do not appear in the next month. Without them, the user cannot plan upcoming months and the recurring setting appears to have no effect.
 
-**Independent Test**: Create a monthly recurring expense dated in the current month, navigate to the next month, and confirm that the upcoming occurrence appears on the scheduled date as a clearly marked preview with the same details as the source entry.
+**Independent Test**: Create a monthly recurring expense dated in the current month, navigate to the next month, and confirm that the upcoming occurrence appears on the scheduled date as a clearly marked preview with the same details as the source entry and that the month header shows the parenthesized final-balance preview including it.
 
 **Acceptance Scenarios**:
 
@@ -34,6 +35,7 @@ A user records an expense (or income) and marks it as recurring — for example,
 5. **Given** a preview entry, **When** the user looks at the month list, **Then** the preview is visually and textually distinguishable from recorded transactions without relying on color alone.
 6. **Given** an existing recurring entry created before this fix, **When** the user opens subsequent months after updating the app, **Then** its upcoming previews appear without requiring the user to re-enter the entry.
 7. **Given** a preview entry is displayed in a future month, **When** the user taps it, **Then** the edit screen of the source recurring transaction opens so the user can review or change its recurrence, and no new recorded transaction is created.
+8. **Given** a month has active recurring preview occurrences, **When** the user views the month header, **Then** the primary total remains based on recorded transactions only and the parenthesized final-balance preview includes the recurring preview occurrences and is shown whenever it differs from the primary total.
 
 ---
 
@@ -86,6 +88,9 @@ A user no longer expects a recurring payment to continue, such as a cancelled su
 - **Source refund**: Refunding the source transaction does not by itself disable its future recurring previews.
 - **Time zones and daylight-saving changes**: Occurrence dates are determined by the local calendar date and must not shift to another day.
 - **Empty state**: A future month containing only previews must still display them; a future month with neither recorded transactions nor previews keeps the existing empty state.
+- **Header preview with only recurring entries**: A future month with no recorded transactions but active recurring previews shows the recorded primary total (zero) and the parenthesized final-balance preview reflecting the signed preview amounts.
+- **Header preview in past months**: Past months have no preview occurrences and keep the existing recorded full-month total behavior unchanged.
+- **No parentheses when totals match**: When the projected final balance equals the effective total, the existing behavior of omitting the parenthesized preview is preserved.
 
 ## Requirements *(mandatory)*
 
@@ -100,7 +105,7 @@ A user no longer expects a recurring payment to continue, such as a cancelled su
 - **FR-007**: The source transaction date MUST NOT be displayed twice (as a recorded transaction and as a preview) for the same recurring entry.
 - **FR-008**: A preview occurrence MUST display the same name, amount, category, icon, note, and expense/income type as its source recurring entry.
 - **FR-009**: Preview occurrences MUST be clearly distinguishable from recorded transactions through a visible textual label or badge plus a visual cue, not through color alone.
-- **FR-010**: Preview occurrences MUST NOT be stored as independent transactions; viewing or navigating months repeatedly MUST NOT create duplicates, and previews MUST NOT alter recorded monthly totals, statistics, budgets, home-screen widget values, or exported transaction data.
+- **FR-010**: Preview occurrences MUST NOT be stored as independent transactions; viewing or navigating months repeatedly MUST NOT create duplicates, and previews MUST NOT alter recorded primary monthly totals, statistics, budgets, home-screen widget values, or exported transaction data. The parenthesized final-balance preview in the month header is a display projection and MUST include preview occurrences as specified in FR-023.
 - **FR-011**: The edit screen for an existing transaction MUST include a recurrence section that is pre-filled with the transaction's current recurrence state.
 - **FR-012**: The recurrence section MUST allow selecting none, daily, monthly, or yearly recurrence and editing the schedule details relevant to the selected frequency (day of month for monthly; month and day for yearly).
 - **FR-013**: Saving the edit screen MUST persist the chosen recurrence frequency and schedule details and MUST immediately update future previews everywhere they are displayed.
@@ -113,6 +118,7 @@ A user no longer expects a recurring payment to continue, such as a cancelled su
 - **FR-020**: All new user-facing text (preview label, recurrence controls, edit section) MUST be available in both supported languages, English and Italian, and MUST be exposed correctly to screen readers.
 - **FR-021**: Existing recurring transactions created before this feature MUST produce previews without requiring data re-entry or manual migration.
 - **FR-022**: Tapping a preview occurrence MUST open the edit screen of its source recurring transaction and MUST NOT create, convert, or modify a separate recorded transaction.
+- **FR-023**: The month header MUST keep showing a parenthesized final-balance preview next to the month total whenever the projected final balance differs from the effective total; the projected final balance MUST combine recorded full-month allocations with the signed amounts of that month's preview occurrences, while the primary/effective total and all non-header calculations remain recorded-only and the parenthesized preview is omitted when both values match.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -127,14 +133,15 @@ A user no longer expects a recurring payment to continue, such as a cancelled su
 - **SC-001**: In 100% of verification cases for active daily, monthly, and yearly recurrences, navigating to the next applicable month shows the expected preview occurrence on the correct date.
 - **SC-002**: In 100% of date-edge verification cases (day 31 in short months, February 29 in non-leap years, schedule day before source date, current month with past dates), previews fall on the correct date with no duplicate on the source date.
 - **SC-003**: Repeated month navigation, reopening the app, and restarting the app produce 0 duplicate previews and 0 automatically created recorded transactions.
-- **SC-004**: In 100% of verification cases, previews leave recorded monthly totals, statistics, budgets, widget values, and exported data unchanged, while remaining clearly distinguishable from recorded transactions.
+- **SC-004**: In 100% of verification cases, previews leave recorded primary monthly totals, statistics, budgets, widget values, and exported data unchanged, while remaining clearly distinguishable from recorded transactions.
+- **SC-008**: In 100% of verification cases where active recurring previews change the projected final balance, the month header shows the parenthesized final-balance preview including those previews next to the recorded effective total; when a future month contains only an 800 monthly expense preview, the parenthesized preview shows the negative projected balance alongside the recorded zero primary total.
 - **SC-005**: Users can open an existing recurring transaction and change its frequency in at most 4 interactions before saving, with the save persisting across app restarts.
 - **SC-006**: Users can disable future payments for an existing recurring transaction in at most 3 interactions before saving; after saving, 0 previews appear in future months and the original transaction remains present.
 - **SC-007**: In 100% of checks in English and Italian, preview labels and recurrence controls are localized and usable with a screen reader.
 
 ## Assumptions
 
-- Preview occurrences are informational projections only. Actual transactions are never created automatically, and recorded totals, statistics, budgets, widgets, and exports continue to include only recorded transactions.
+- Preview occurrences are informational projections only. Actual transactions are never created automatically, and recorded primary totals, statistics, budgets, widgets, and exports continue to include only recorded transactions. The month header's parenthesized final-balance preview is the single display projection that includes preview occurrences.
 - Previews are displayed in the existing monthly view where transactions are listed; a separate upcoming-transactions screen is out of scope.
 - Supported recurrence frequencies remain the existing choices: none, daily, monthly, and yearly. Weekly or custom intervals are out of scope.
 - Recurrence is anchored to the source recorded transaction's date; there is no separate start date or end date other than the ability to disable future payments.
