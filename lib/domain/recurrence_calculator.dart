@@ -7,6 +7,14 @@ import 'package:cheapcheap/utils/date_utils.dart';
 final class RecurrenceCalculator {
   RecurrenceCalculator._();
 
+  static double signedPreviewTotal(Iterable<RecurringOccurrence> occurrences) {
+    var total = 0.0;
+    for (final occurrence in occurrences) {
+      total += occurrence.source.amount * (occurrence.source.isIncome ? 1 : -1);
+    }
+    return total;
+  }
+
   static List<RecurringOccurrence> previewOccurrencesForMonth(
     List<Expense> expenses,
     DateTime month, {

@@ -79,7 +79,10 @@ void main() {
     );
     expect(find.text('No expenses for this month.'), findsNothing);
     expect(
-      find.text(formatCurrency(0, state.settings.currency, 'en')),
+      find.text(
+        '${formatCurrency(0, state.settings.currency, 'en')} '
+        '(${formatCurrency(-800, state.settings.currency, 'en')})',
+      ),
       findsOneWidget,
     );
     expect(state.expenses, hasLength(1));
@@ -111,6 +114,7 @@ void main() {
   testWidgets('uses localized preview label in Italian', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final state = await AppState.create();
+    state.settings = state.settings.copyWith(localeCode: 'it');
     final now = DateTime.now();
     final sourceDate = DateTime(now.year, now.month, now.day);
     state.expenses = [_monthlyExpense(sourceDate)];
@@ -119,5 +123,28 @@ void main() {
     await _goToNextMonth(tester);
 
     expect(find.text('Anteprima'), findsOneWidget);
+    expect(
+      find.text(
+        '${formatCurrency(0, state.settings.currency, 'it')} '
+        '(${formatCurrency(-800, state.settings.currency, 'it')})',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('omits header parentheses when projected total matches', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final state = await AppState.create();
+
+    await _pumpHome(tester, state);
+    await _goToNextMonth(tester);
+
+    expect(
+      find.text(formatCurrency(0, state.settings.currency, 'en')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('('), findsNothing);
   });
 }

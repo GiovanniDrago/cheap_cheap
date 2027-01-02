@@ -361,5 +361,31 @@ void main() {
       expect(previews.map((p) => p.source.id), ['c', 'a', 'b']);
       expect(previews.first.date, DateTime(2027, 2, 20));
     });
+
+    test('computes signed preview total for expenses and income', () {
+      final expenses = [
+        _expense(
+          id: 'expense',
+          date: DateTime(2027, 1, 1),
+          amount: 100,
+          recurrence: Recurrence(type: RecurrenceType.monthly, dayOfMonth: 10),
+        ),
+        _expense(
+          id: 'income',
+          date: DateTime(2027, 1, 1),
+          amount: 250,
+          isIncome: true,
+          recurrence: Recurrence(type: RecurrenceType.monthly, dayOfMonth: 10),
+        ),
+      ];
+      final previews = RecurrenceCalculator.previewOccurrencesForMonth(
+        expenses,
+        DateTime(2027, 2, 1),
+        now: DateTime(2027, 1, 2),
+      );
+
+      expect(RecurrenceCalculator.signedPreviewTotal(previews), 150);
+      expect(RecurrenceCalculator.signedPreviewTotal(const []), 0);
+    });
   });
 }

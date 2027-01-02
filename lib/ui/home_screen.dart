@@ -1,4 +1,5 @@
 import 'package:cheapcheap/data/icon_options.dart';
+import 'package:cheapcheap/domain/recurrence_calculator.dart';
 import 'package:cheapcheap/l10n/generated/app_localizations.dart';
 import 'package:cheapcheap/models/expense.dart';
 import 'package:cheapcheap/models/recurring_occurrence.dart';
@@ -240,6 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final locale = state.locale.toString();
     final monthLabel = formatMonthYear(_currentMonth, locale);
     final currentAllocations = state.expenseAllocationsForMonth(_currentMonth);
+    final currentPreviews = state.previewOccurrencesForMonth(_currentMonth);
     final now = DateTime.now();
     final today = dateOnly(now);
     final fullMonthTotal = currentAllocations
@@ -249,6 +251,9 @@ class _HomeScreenState extends State<HomeScreen> {
           (sum, allocation) =>
               sum + allocation.amount * (allocation.expense.isIncome ? 1 : -1),
         );
+    final projectedFullMonthTotal =
+        fullMonthTotal +
+        RecurrenceCalculator.signedPreviewTotal(currentPreviews);
     final effectiveMonthTotal =
         _currentMonth.year < today.year ||
             (_currentMonth.year == today.year &&
@@ -269,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
     final monthTotalLabel = _formatMonthTotalLabel(
       effectiveTotal: effectiveMonthTotal,
-      fullTotal: fullMonthTotal,
+      fullTotal: projectedFullMonthTotal,
       currency: state.settings.currency,
       locale: locale,
     );
