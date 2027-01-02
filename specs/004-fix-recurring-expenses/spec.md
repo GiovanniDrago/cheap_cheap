@@ -8,6 +8,13 @@
 
 **Input**: User description (translated from Italian): "A fix is needed for recurring expenses. Even when a monthly recurring expense is entered, in the following month the 'preview' of the expense that will occur that month does not appear. Also, when editing a recurring expense, the section that lets me change its frequency and disable it for future payments is missing."
 
+## Clarifications
+
+### Session 2027-01-02
+
+- Q: Should preview entries affect the month total, statistics, budgets, and widgets, or should they stay display-only projections? → A: Display-only projections; they do not affect totals, statistics, budgets, widgets, or past/recorded data.
+- Q: When the user taps a preview entry in the month list, what should happen? → A: Open the edit screen of the source recurring transaction; never create a new recorded transaction.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See upcoming recurring entries in future months (Priority: P1)
@@ -26,6 +33,7 @@ A user records an expense (or income) and marks it as recurring — for example,
 4. **Given** a yearly recurring entry, **When** the user opens the month in which the next yearly occurrence falls, **Then** a preview appears on the configured month and day.
 5. **Given** a preview entry, **When** the user looks at the month list, **Then** the preview is visually and textually distinguishable from recorded transactions without relying on color alone.
 6. **Given** an existing recurring entry created before this fix, **When** the user opens subsequent months after updating the app, **Then** its upcoming previews appear without requiring the user to re-enter the entry.
+7. **Given** a preview entry is displayed in a future month, **When** the user taps it, **Then** the edit screen of the source recurring transaction opens so the user can review or change its recurrence, and no new recorded transaction is created.
 
 ---
 
@@ -104,6 +112,7 @@ A user no longer expects a recurring payment to continue, such as a cancelled su
 - **FR-019**: All previews and recurrence controls MUST work offline, persist across app restarts, and display immediately when the user navigates between months or saves changes.
 - **FR-020**: All new user-facing text (preview label, recurrence controls, edit section) MUST be available in both supported languages, English and Italian, and MUST be exposed correctly to screen readers.
 - **FR-021**: Existing recurring transactions created before this feature MUST produce previews without requiring data re-entry or manual migration.
+- **FR-022**: Tapping a preview occurrence MUST open the edit screen of its source recurring transaction and MUST NOT create, convert, or modify a separate recorded transaction.
 
 ### Key Entities *(include if feature involves data)*
 
