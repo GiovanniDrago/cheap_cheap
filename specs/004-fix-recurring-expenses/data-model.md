@@ -76,6 +76,17 @@ A computed preview of one future repetition for display in a specific month.
 - The source date is never emitted as a preview.
 - Past months (all dates before today) produce no previews.
 
+### Derived header preview values (computed, never persisted)
+
+| Value | Definition |
+|---|---|
+| `effectiveMonthTotal` | Existing recorded total through today (or full recorded total for past months, zero for future months). Unchanged by previews. |
+| `fullMonthTotal` | Existing recorded full-month allocation total (refunds excluded). Unchanged by previews. |
+| `previewSignedTotal` | Sum of `occurrence.source.amount * (occurrence.source.isIncome ? 1 : -1)` over the month's preview occurrences. |
+| `projectedFullMonthTotal` | `fullMonthTotal + previewSignedTotal`, displayed only as the parenthesized value next to the month total when it differs from `effectiveMonthTotal`. |
+
+These values are computed in the UI/domain display path only; none are stored, synced, exported, or fed into statistics, budgets, or widgets.
+
 ## Derived Data Flow
 
 ```text
@@ -86,9 +97,11 @@ Recorded Expense (persisted, with Recurrence)
         │
         └── active recurrence metadata ──► RecurrenceCalculator(month, now) ──► List<RecurringOccurrence>
                                                                                    │
-                                                                                   ▼
-                                                         HomeScreen month list (display-only)
-                                                         + tap → source ExpenseDetailScreen
+                                                                                   ├──► HomeScreen month list (display-only)
+                                                                                   │    + tap → source ExpenseDetailScreen
+                                                                                   │
+                                                                                   └──► signed preview total + fullMonthTotal
+                                                                                        → parenthesized header final-balance preview
 ```
 
 ## UI State (edit screen)
@@ -108,3 +121,4 @@ Recorded Expense (persisted, with Recurrence)
 - Legacy expenses with recurrence JSON lacking `active` parse as active and immediately produce previews.
 - Legacy expenses with no recurrence parse unchanged and produce no previews.
 - No preview occurrences are written to storage, so restarting or syncing cannot duplicate them.
+- Derived header preview values are recomputed from current expenses and the current local date; they are never persisted.

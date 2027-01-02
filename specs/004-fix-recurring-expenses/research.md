@@ -16,7 +16,7 @@
 
 **Decision**: Add a separate pure Dart `RecurrenceCalculator` that returns transient preview occurrences for a month. Leave `FinanceCalculator.expenseAllocationsForMonth()` and every recorded-total/statistics/budget/widget/export path untouched.
 
-**Rationale**: The clarified behavior says previews are display-only and must not change totals, statistics, budgets, widgets, or past/recorded data. Keeping projections in a separate domain API makes that invariant structural rather than relying on filters in many consumers.
+**Rationale**: The clarified behavior says previews are display-only and must not change recorded primary totals, statistics, budgets, widgets, or past/recorded data. Keeping projections in a separate domain API makes that invariant structural rather than relying on filters in many consumers. The single specified display projection that includes previews is the month header's parenthesized final-balance preview (see D7).
 
 **Alternatives considered**:
 - Add `isPreview` allocations into `expenseAllocationsForMonth()` and filter them everywhere: rejected because every existing consumer (statistics, budgets, widget snapshot, exports, trophies) would need changes and could silently count projections.
@@ -58,6 +58,17 @@ Use local calendar dates and an injectable `now` (default `DateTime.now()` at th
 - Show previews only as a separate non-interactive banner: rejected because the spec requires them on their scheduled date in the month list and tappable to edit the source.
 - Add a "make actual" action: rejected as out of scope and would introduce transaction creation.
 
+### D7 — Restore month header final-balance preview including recurring occurrences
+
+**Decision**: Keep `HomeScreen`'s primary `effectiveMonthTotal` and recorded allocations unchanged. For the header label, compute `previewSignedTotal` from the month's preview occurrences (`source.amount` signed by `source.isIncome`) and pass `fullMonthTotal + previewSignedTotal` as the parenthesized `fullTotal` to the existing `_formatMonthTotalLabel`. Preserve the existing rule that omits parentheses when projected and effective totals match. Past months produce no previews, so behavior is unchanged; future months with only recurring previews show the recorded primary total (typically zero) with the parenthesized projected balance. Add a pure helper on `RecurrenceCalculator` for the signed preview total and cover both unit and widget behavior.
+
+**Rationale**: The clarified requirement (FR-023/SC-008) explicitly asks to restore the parenthesized final-balance preview next to the month total, including recurring previews. This reuses the existing header formatting contract without changing recorded totals, statistics, budgets, widgets, or exports, and naturally handles current, future, and past months.
+
+**Alternatives considered**:
+- Add previews to `FinanceCalculator` recorded allocations/totals: rejected because it would leak projections into statistics, budgets, widgets, and exports and contradict recorded-total invariants.
+- Always show parentheses even when totals match: rejected because the existing UI hides identical values and the clarified requirement preserves current formatting behavior.
+- Replace the primary total with the projected total: rejected because the user asked for the preview in parentheses next to the month total, keeping the recorded total primary.
+
 ### D5 — Recurrence section on the existing edit screen
 
 **Decision**: Add a recurrence `ExpansionTile`/card to `ExpenseDetailScreen`, initialized from the expense's current recurrence:
@@ -77,7 +88,7 @@ The create form continues to create active recurrences by default (`isActive: tr
 
 ### D6 — Localization, accessibility, and verification
 
-**Decision**: Add all new labels to `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb` and regenerate localization code. Provide semantic labels for preview entries and recurrence controls. Add unit tests for `RecurrenceCalculator` and `Recurrence` JSON, plus widget tests covering preview rendering/tap and edit-screen controls. Run `flutter analyze` and `flutter test`.
+**Decision**: Add all new labels to `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb` and regenerate localization code. Provide semantic labels for preview entries and recurrence controls. Add unit tests for `RecurrenceCalculator` (including the signed preview total) and `Recurrence` JSON, plus widget tests covering preview rendering/tap, the parenthesized header preview including previews, and edit-screen controls. Run `flutter analyze` and `flutter test`.
 
 **Rationale**: Required by the constitution (English working language, ARB localization, tests for financial/date logic, Definition of Done including accessibility) and verifies the clarified behavior end-to-end.
 

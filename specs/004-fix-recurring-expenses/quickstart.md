@@ -43,11 +43,12 @@ Localization regeneration is part of implementation; verify `lib/l10n/generated/
 3. Browse a month in the past and the current month's already-passed dates: no missed previews appear there.
 4. Confirm the source transaction's own date never shows a duplicate preview.
 
-### 3. Display-only behavior (clarification, FR-010)
+### 3. Display-only behavior and header final-balance preview (clarification, FR-010, FR-023, SC-008)
 
-1. Note the recorded total, monthly statistics, any budget progress, and any home-screen widget values before adding a recurring expense.
-2. Add the recurring expense and navigate to future months with previews.
-3. Expected: previews appear only in the month list; totals, statistics, budgets, widget values, and exported CSV data include recorded transactions only.
+1. Note the recorded primary total, monthly statistics, any budget progress, and any home-screen widget values before adding a recurring expense.
+2. Add a monthly recurring expense (for example 800) and navigate to the next month.
+3. Expected: previews appear in the month list; the primary header total remains recorded-only (for example zero in a month with only previews), while the parenthesized final-balance preview next to it includes the recurring preview (for example `€0.00 (−€800.00)` in the active currency/locale). If projected and effective totals match, no parentheses are shown.
+4. Expected: monthly statistics, budgets, widget values, and exported CSV data continue to include recorded transactions only.
 
 ### 4. Preview tap opens source edit (clarification, FR-022)
 

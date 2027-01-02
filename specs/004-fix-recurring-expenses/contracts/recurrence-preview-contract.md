@@ -50,7 +50,8 @@ Guarantees:
 - Tapping a preview opens the existing transaction edit screen for its source expense. It does not create, convert, or modify a separate transaction.
 - Preview cards do not expose separate edit/delete menus.
 - A month containing only previews shows those previews, not the empty-state message. A month with neither shows the existing empty state.
-- Preview inclusion must not change any recorded total shown in the header, statistics, budgets, widgets, or exports.
+- Preview inclusion must not change the primary/effective recorded header total, statistics, budgets, widgets, or exports.
+- **Parenthesized header final-balance preview (FR-023)**: the existing label must keep showing the parenthesized projected value next to the primary total whenever `projectedFullMonthTotal` differs from `effectiveMonthTotal`. `projectedFullMonthTotal` equals recorded `fullMonthTotal` plus the signed sum of preview occurrences for that month (`amount * (isIncome ? 1 : -1)`); when equal, parentheses are omitted. Past months have no previews and retain existing header behavior. This is the only display total that includes previews.
 
 ## 4. Edit Screen Recurrence Controls Contract
 
@@ -77,6 +78,6 @@ No user-facing string may be hardcoded in widgets or domain code.
 ## 6. Verification Contract
 
 Required automated coverage:
-- Unit tests for all projection rules with fixed `now`: next-month monthly preview, daily multiple days, yearly matching month, month-end clamping (31 → 28/29/30 and back to 31), Feb 29 yearly fallback, source-date exclusion, same-month schedule before source date, past month exclusion, inactive recurrence exclusion, refunded source inclusion, deleted source absence, and deterministic duplicates.
+- Unit tests for all projection rules with fixed `now`: next-month monthly preview, daily multiple days, yearly matching month, month-end clamping (31 → 28/29/30 and back to 31), Feb 29 yearly fallback, source-date exclusion, same-month schedule before source date, past month exclusion, inactive recurrence exclusion, refunded source inclusion, deleted source absence, deterministic duplicates, and signed preview total for expenses/income.
 - Model tests for `Recurrence` JSON round-trip including missing `active` defaulting true.
-- Widget tests: next-month preview visible with badge and source details; preview tap opens source edit screen; recorded totals unchanged; edit screen prefill, frequency change, disable future payments, re-enable, save persistence, and localization/accessibility labels.
+- Widget tests: next-month preview visible with badge and source details; preview tap opens source edit screen; recorded primary totals unchanged; month header shows parenthesized final-balance preview including recurring previews (and omits parentheses when totals match); edit screen prefill, frequency change, disable future payments, re-enable, save persistence, and localization/accessibility labels.
