@@ -5,6 +5,7 @@ must come from the virtual environment created by `scripts/bootstrap.sh`.
 
 ## Contents
 
+- Resource guard
 - Bootstrap
 - Static checks
 - Update-check check
@@ -14,10 +15,25 @@ must come from the virtual environment created by `scripts/bootstrap.sh`.
 - Error table
 - MR gate
 
+## 0. Resource guard
+
+Read `references/resources.md` and run:
+
+```bash
+scripts/check_resources.py
+```
+
+If `mode` is `blocked`, stop before the build. Use the returned `jvmHeapMb` as
+`JVM_HEAP_MB`. Prepend `"$SKILL_DIR/scripts/with_resource_lock.sh"` to every heavy command
+in this document, including `fdroid` commands, APK downloads, local builds, and the Docker
+buildserver. Never run two builds or two validations at the same time.
+
+`$SKILL_DIR` is the installed skill directory (the folder containing `SKILL.md`).
+
 ## 1. Bootstrap
 
 ```bash
-scripts/bootstrap.sh
+"$SKILL_DIR/scripts/with_resource_lock.sh" scripts/bootstrap.sh
 # prints FDROID_BIN and PYTHON_BIN; export them or use the absolute paths
 ```
 
@@ -32,14 +48,14 @@ automatically because the package name differs across distributions.
 cd fdroiddata
 
 # Syntax and field types
-"$FDROID_BIN" readmeta
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$FDROID_BIN" readmeta
 
 # Canonical formatting: this writes the file
-"$FDROID_BIN" rewritemeta <package-id>
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$FDROID_BIN" rewritemeta <package-id>
 git diff -- metadata/<package-id>.yml
 
 # Semantic checks, including the live category list and formatting
-"$FDROID_BIN" lint -f <package-id>
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$FDROID_BIN" lint -f <package-id>
 
 # Whitespace and line endings
 git diff --check
@@ -54,7 +70,7 @@ wrap points.
 ## 3. Update-check check
 
 ```bash
-"$FDROID_BIN" checkupdates --allow-dirty <package-id>
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$FDROID_BIN" checkupdates --allow-dirty <package-id>
 git diff -- metadata/<package-id>.yml
 ```
 
@@ -67,7 +83,7 @@ metadata instead of accepting the change blindly.
 From the skill directory or with an absolute path:
 
 ```bash
-scripts/validate_metadata.py \
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$SKILL_DIR/scripts/validate_metadata.py" \
   --context fdroid-context.json \
   --handoff handoff/upstream.json \
   --metadata fdroiddata/metadata/<package-id>.yml \
@@ -88,7 +104,7 @@ reliable path is the F-Droid buildserver container:
 
 ```bash
 git clone --depth=1 https://gitlab.com/fdroid/fdroidserver ~/fdroidserver
-sudo docker run --rm -itu vagrant --entrypoint /bin/bash \
+"$SKILL_DIR/scripts/with_resource_lock.sh" sudo docker run --rm -itu vagrant --entrypoint /bin/bash \
   -v "$PWD":/build:z \
   -v ~/fdroidserver:/home/vagrant/fdroidserver:Z \
   registry.gitlab.com/fdroid/fdroidserver:buildserver
@@ -107,6 +123,9 @@ fdroid rewritemeta <package-id>
 fdroid lint -f <package-id>
 fdroid build -t -l <package-id>
 ```
+
+Wrap the `docker run` command with `"$SKILL_DIR/scripts/with_resource_lock.sh"`; it is a
+heavy job and must not overlap another build or validation.
 
 `-t` keeps the output in `tmp/` and forces a build; `-l` builds only the latest version.
 A local build needs network access, the Android SDK/NDK, and several GB of disk. If the
@@ -159,6 +178,10 @@ Before creating the draft MR:
 - [ ] APK URLs and checksums match;
 - [ ] signing fingerprint matches;
 - [ ] fork is public and the branch is not protected;
+- [ ] the policy preflight is recorded with no blocking finding, maintenance is confirmed,
+      and the 3-month rule or a valid exemption is documented;
+- [ ] the resource plan is not `blocked`, and no build or Gradle daemon is still running;
+- [ ] warnings and anti-features are disclosed in the MR;
 - [ ] MR body has evidence for every checked box;
 - [ ] no placeholder remains;
 - [ ] title uses the official format;

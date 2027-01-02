@@ -24,7 +24,7 @@ Do not invent an issue number.
 
 1. **Summary table**: app name, package ID, version/versionCode, commit, category,
    license, source, issue tracker, fork, ABIs, signing fingerprint, reproducible build,
-   fastlane metadata.
+   fastlane metadata, policy preflight result.
 2. **What the app does**: one short paragraph, taken from the upstream description.
 3. **Why this app**: the unique function over similar apps, if the user provided it.
 4. **Screenshots**: links to the upstream fastlane images, not uploads to `metadata/`.
@@ -36,8 +36,10 @@ Do not invent an issue number.
 
 ## Checklist rules
 
-- Do not check `The app complies with the inclusion policy` unless the user confirmed the
-  license and the absence of non-free dependencies.
+- Do not check `The app complies with the inclusion policy` or the maintenance boxes
+  unless the user confirmed the license, the absence of non-free dependencies, and the
+  3-month rule or a recorded exemption. See `references/policies.md`; `policy.blocking`
+  must be empty.
 - Do not check `The original app author has been notified` unless the user is the author
   or provided the notification link.
 - Do not check `All pipelines should pass` while a pipeline is pending or failed.
@@ -67,6 +69,8 @@ An update MR should state:
 - what changed in the upstream build recipe, if anything;
 - the new commit and tag;
 - whether the Flutter version or ABI set changed;
+- the policy preflight result: checked date, no blocking finding, and maintenance still
+  confirmed;
 - that only the latest build blocks are present;
 - that descriptions, images, and changelogs remain in the upstream fastlane tree.
 

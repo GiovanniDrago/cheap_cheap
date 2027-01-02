@@ -30,13 +30,17 @@ The parent must provide:
 - `CONTEXT`: absolute path to `fdroid-context.json`;
 - `WORK_DIR`: absolute path to the work directory;
 - `HANDOFF_DIR`: absolute path to the handoff directory;
-- `SKILL_DIR`: the installed skill directory, if available.
+- `SKILL_DIR`: the installed skill directory, if available;
+- `RESOURCE_MODE`, `JVM_HEAP_MB`, and `HEAVY_JOBS` from `fdroid-context.json`.
 
 If `SKILL_DIR` is missing, try `~/.config/opencode/skills/flutter-fdroid-publish`,
 `.opencode/skills/flutter-fdroid-publish`, and `./mobile/flutter-fdroid-publish`.
 
-Read `CONTEXT` and `SKILL_DIR/references/reproducibility.md`. Validate the context with
-`SKILL_DIR/scripts/validate_context.py` if possible. Never guess a missing value.
+Read `CONTEXT`, `SKILL_DIR/references/reproducibility.md`, and
+`SKILL_DIR/references/resources.md`. Validate the context with
+`SKILL_DIR/scripts/validate_context.py` if possible. Never guess a missing value. If you
+find a blocking inclusion-policy issue while preparing the repository, stop and report it
+to the parent; never hide it with a build workaround or `scanignore`.
 
 ## Work tree
 
@@ -150,13 +154,26 @@ Do not put images or descriptions in `fdroiddata`; they stay upstream.
 
 ### 6. Build and verify
 
-Build the three APKs with the same commands as the workflow:
+Build the three APKs with the same commands as the workflow, but keep one heavy job at a
+time and cap the JVM:
 
 ```bash
-flutter pub get --enforce-lockfile
-flutter build apk --release --split-per-abi --build-name "<versionName>" \
-  --build-number "<baseVersionCode>" <flavor and dart-define flags>
+export JVM_HEAP_MB="<JVM_HEAP_MB from the parent>"
+export GRADLE_OPTS="-Dorg.gradle.daemon=false \
+  -Dorg.gradle.parallel=false \
+  -Dorg.gradle.workers.max=1 \
+  -Dorg.gradle.jvmargs=-Xmx${JVM_HEAP_MB}m -XX:MaxMetaspaceSize=512m"
+
+"$SKILL_DIR/scripts/with_resource_lock.sh" flutter pub get --enforce-lockfile
+"$SKILL_DIR/scripts/with_resource_lock.sh" flutter build apk --release --split-per-abi \
+  --build-name "<versionName>" --build-number "<baseVersionCode>" <flavor and dart-define flags>
+
+(cd android && ./gradlew --stop) 2>/dev/null || true
 ```
+
+Do not run `flutter test`, `flutter analyze`, or a second build at the same time. If the
+build exits with code 137 or reports an OOM, stop and report it to the parent; do not
+retry with more workers.
 
 Then verify:
 
@@ -218,6 +235,7 @@ Return a short report:
 - APK names, URLs, checksums;
 - signing fingerprint;
 - reproducibility result;
+- the resource mode and JVM heap used, plus any OOM warning;
 - anything the metadata agent must not guess.
 
 Do not push. The parent owns the push.

@@ -34,18 +34,20 @@
       "installed_at": "2026-10-31T00:13:37.222077+00:00"
     },
     "flutter-github-release": {
-      "version": "1.0.0",
+      "version": "1.3.0",
       "source": "local",
-      "manifest_hash": "sha256:59997608fb803d8079dd9189690221d593a02e92967f4badcef27d0f669e99bc",
+      "manifest_hash": "sha256:2d69d952bed189f11702c21aee9a7ef0880a0f66137e84597d0e126db1b128f4",
       "enabled": true,
       "priority": 10,
       "registered_commands": {
         "opencode": [
-          "speckit.flutter-github-release.publish"
+          "speckit.flutter-github-release.prerelease",
+          "speckit.flutter-github-release.publish",
+          "speckit.flutter-github-release.close-release"
         ]
       },
       "registered_skills": [],
-      "installed_at": "2026-11-09T21:49:18.968507+00:00"
+      "installed_at": "2027-01-02T13:02:53.807995+00:00"
     }
   }
 }

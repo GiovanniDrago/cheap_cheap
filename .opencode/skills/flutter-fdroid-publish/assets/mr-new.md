@@ -18,6 +18,7 @@
 | Signing certificate SHA-256 | `{{SIGNING_KEY_SHA256}}` |
 | Reproducible build | {{REPRODUCIBLE}} |
 | Fastlane metadata | {{FASTLANE_STATUS}} |
+| Policy preflight | {{POLICY_RESULT}} |
 
 ## Abstract for new app inclusion
 
@@ -59,7 +60,10 @@
 
 ### Policy
 
+* [ ] The policy preflight was re-checked on {{POLICY_CHECKED_ON}} with no blocking finding. {{POLICY_EVIDENCE}}
+* [ ] The app has been actively developed for at least 3 months ({{DEVELOPMENT_MONTHS}} months since {{DEVELOPMENT_START}}), or a valid exemption applies: {{POLICY_EXEMPTION}}.
 * [ ] The app complies with the [inclusion policy](https://f-droid.org/docs/Inclusion_Policy). _Pay special attention to Quality point 6._
+* [ ] The author commits to ongoing maintenance of the app.
 * [ ] The original app author has been notified (and does not oppose the inclusion). If you are not the author, please paste the link of the reply from the author: {{AUTHOR_NOTIFICATION}}
 * [ ] The upstream app source code repo contains the app metadata in a [Fastlane](https://gitlab.com/snippets/1895688) or [Triple-T](https://gitlab.com/snippets/1901490) folder structure. The summary and description must be included and images, icon, and changelog should also be provided for better user experience. The `en-US` locale must be included.
 

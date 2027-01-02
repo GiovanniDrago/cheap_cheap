@@ -34,22 +34,29 @@ The parent must provide:
 - `CONTEXT`: absolute path to `fdroid-context.json`;
 - `WORK_DIR`: absolute path to the work directory;
 - `HANDOFF_DIR`: absolute path to the handoff directory;
-- `SKILL_DIR`: the installed skill directory, if available.
+- `SKILL_DIR`: the installed skill directory, if available;
+- `RESOURCE_MODE` from `fdroid-context.json`.
 
 If `SKILL_DIR` is missing, try `~/.config/opencode/skills/flutter-fdroid-publish`,
 `.opencode/skills/flutter-fdroid-publish`, and `./mobile/flutter-fdroid-publish`.
 
-Read `CONTEXT`, `SKILL_DIR/references/metadata.md`, and
-`SKILL_DIR/references/validation.md`. Never guess a value that is in the context or the
-handoff.
+Read `CONTEXT`, `SKILL_DIR/references/metadata.md`,
+`SKILL_DIR/references/validation.md`, and `SKILL_DIR/references/resources.md`. Never guess
+a value that is in the context or the handoff. If `CONTEXT.policy.blocking` is not empty,
+or `maintenanceCommitment` is not `true`, stop and report to the parent; do not prepare
+metadata for a submission that the policy blocks.
+
+Always stop after Stage 1, even if `HANDOFF_DIR/upstream.json` already exists. The parent
+resumes you for Stage 2.
 
 ## Stage 1 — Independent preparation
 
 ### 1. Tools
 
-Run `SKILL_DIR/scripts/bootstrap.sh` and export the printed `FDROID_BIN`, `PYTHON_BIN`,
-and `FDROID_VENV`. Record the versions. If `glab` is missing, record it as a blocker for
-the parent; do not install system packages without permission.
+Run `"$SKILL_DIR/scripts/with_resource_lock.sh" "$SKILL_DIR/scripts/bootstrap.sh"` and
+export the printed `FDROID_BIN`, `PYTHON_BIN`, and `FDROID_VENV`. Record the versions. If
+`glab` is missing, record it as a blocker for the parent; do not install system packages
+without permission.
 
 ### 2. Fork and clone
 
@@ -135,20 +142,26 @@ context. If the two disagree on version, package ID, ABIs, or commit, stop.
 
 ### 2. Format and validate
 
-Run the loop from `SKILL_DIR/references/validation.md`:
+Run the loop from `SKILL_DIR/references/validation.md`, one command at a time and wrapped
+in the resource lock:
 
 ```bash
-"$FDROID_BIN" readmeta
-"$FDROID_BIN" rewritemeta <packageId>
-"$FDROID_BIN" lint -f <packageId>
-"$FDROID_BIN" checkupdates --allow-dirty <packageId>
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$FDROID_BIN" readmeta
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$FDROID_BIN" rewritemeta <packageId>
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$FDROID_BIN" lint -f <packageId>
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$FDROID_BIN" checkupdates --allow-dirty <packageId>
 git diff --check
 ```
+
+Do not run these commands while the build is still active. In `balanced` mode Stage 1 may
+overlap the build, but Stage 2 validation starts only after the parent provides the
+upstream handoff. Never start a second `fdroid` command manually.
 
 Then run the independent checker:
 
 ```bash
-"$PYTHON_BIN" SKILL_DIR/scripts/validate_metadata.py \
+"$SKILL_DIR/scripts/with_resource_lock.sh" "$PYTHON_BIN" \
+  "$SKILL_DIR/scripts/validate_metadata.py" \
   --context CONTEXT \
   --handoff HANDOFF_DIR/upstream.json \
   --metadata metadata/<packageId>.yml \
@@ -171,11 +184,13 @@ reproducibility warning disappear unless the handoff says the build is not repro
 Complete `HANDOFF_DIR/mr.md` with:
 
 - summary table (app, package, version, commit, category, license, source, fork, ABIs,
-  signing fingerprint, reproducibility, fastlane);
+  signing fingerprint, reproducibility, fastlane, policy preflight);
 - what the app does and why it is useful;
 - screenshot links from the upstream fastlane tree;
 - build recipe notes (submodule or srclib, Flutter version, flavor, cache paths);
 - validation evidence: each command, result, and the pipeline status;
+- policy evidence from `CONTEXT.policy`: checked date, no blocking finding, development
+  months, exemption, maintenance commitment, and warnings;
 - the official checklist, checking only items with evidence.
 
 If the pipeline has not run yet, write `pending` and leave the pipeline box unchecked.

@@ -1,13 +1,14 @@
 ---
 name: flutter-fdroid-publish
-description: Publishes or updates a Flutter Android app on F-Droid. Use when the user mentions F-Droid, fdroiddata, F-Droid metadata, submitting or updating an app on F-Droid, reproducible builds for F-Droid, or asks to prepare an F-Droid merge request, even if they do not name the skill. Do not use for Play Store publishing, installing F-Droid apps, or generic GitHub Actions and APK release setup without an F-Droid goal. Handles the user interview, fork selection, live category proposal, ABI-split reproducible Flutter builds, the F-Droid metadata file, fdroidserver validation, GitLab CI, and a draft merge request.
+description: Publishes or updates a Flutter Android app on F-Droid. Use when the user mentions F-Droid, fdroiddata, F-Droid metadata, submitting or updating an app on F-Droid, reproducible builds for F-Droid, or asks to prepare an F-Droid merge request, even if they do not name the skill. Do not use for Play Store publishing, installing F-Droid apps, or generic GitHub Actions and APK release setup without an F-Droid goal. Handles the mandatory F-Droid inclusion-policy preflight, including the 3-month maintenance rule, memory-aware scheduling with a single heavy job and a resource lock, the user interview, fork selection, live category proposal, ABI-split reproducible Flutter builds, the F-Droid metadata file, fdroidserver validation, GitLab CI, and a draft merge request.
 ---
 
 # F-Droid publication
 
 Publish a new app or update an existing app in `fdroiddata`. The skill covers the
 upstream Flutter repository and the F-Droid metadata repository, delegates the two
-independent workstreams to subagents, and stops at a **draft** merge request.
+independent workstreams to subagents, and stops at a **draft** merge request. A mandatory
+policy preflight runs before any planning and can stop the work before an edit.
 
 ## Modes
 
@@ -36,57 +37,102 @@ https://gitlab.com/fdroid/fdroiddata/-/raw/master/metadata/<package-id>.yml
 - Never invent a signing key, category, package ID, version code, or APK URL.
 - Do not store tokens, passwords, or keystore contents in the context file.
 - One app per MR.
+- Use stable `vX.Y.Z` releases only. Never point metadata, build tags, or assets to a
+  rolling pre-release tag such as `test-latest` or to pre-release assets.
+- Run the policy preflight in `references/policies.md` before the interview, before any
+  edit, and again before the MR. A blocking finding stops the work; never submit an app
+  that violates the inclusion policy.
 - Write metadata, commits, and the MR in English. Talk to the user in the user's language.
 
-## Phase 0 — Interview and context
+## Phase 0 — Policy and resource preflight, interview, and context
 
-Read `references/interview.md` before asking anything. Ask the questions in one batch,
-with sensible defaults, and do not start work until the user confirms.
+Read `references/policies.md`, `references/resources.md`, and `references/interview.md`
+before asking anything. Ask the questions in one batch, with sensible defaults, and do
+not start work until the user confirms.
 
-1. Detect the local GitLab identity. Run `glab auth status` and `glab api user` when
+1. Run the **policy preflight** before planning any edit:
+   - fetch the live <https://f-droid.org/docs/Inclusion_Policy/> and Anti-Features pages;
+   - run `scripts/check_policy.py --repo <app-repo>` (add `--json` after the work
+     directory exists);
+   - review license, dependencies, build reproducibility, quality, and the 3-month
+     development rule with the user;
+   - decide the `policy` values to record; if the finding is blocking, stop now.
+   If a blocking finding applies, stop and follow `references/policies.md`: explain it,
+   present the options (wait, prove users, show another F-Droid app, use a third-party
+   repository, ask for an exception), and wait for the user's decision. Do not create the
+   work directory or edit files. If the finding is a warning, say so and ask before
+   proceeding.
+2. Detect the local GitLab identity. Run `glab auth status` and `glab api user` when
    available; otherwise check `git config user.name` / `user.email` and ask. If exactly
    one GitLab host/account is authenticated, propose it as the default fork owner. If
    several are authenticated, list them and ask.
-2. Confirm `new` or `update`, the app repository, package ID, app name, version, tag,
+3. Confirm `new` or `update`, the app repository, package ID, app name, version, tag,
    flavor, ABIs, license, author, issue tracker, RFP issue, and whether the upstream
    repository may be modified and pushed.
-3. Confirm the fork host, namespace, protocol, and whether the fork already exists.
+4. Confirm the fork host, namespace, protocol, and whether the fork already exists.
    Check that the fork is public and the target branch is not protected.
-4. Ask whether Flutter should be a **git submodule** (recommended by the official F-Droid
+5. Ask whether Flutter should be a **git submodule** (recommended by the official F-Droid
    Flutter template) or a `srclib` (fallback).
-5. Read `references/categories.md`, fetch the live category list, and propose one primary
+6. Read `references/categories.md`, fetch the live category list, and propose one primary
    category plus alternatives. Wait for the user's choice.
-6. Write `fdroid-context.json` from `assets/context.example.json` and validate it:
+7. Run the resource preflight and record the `resources` block:
+
+   ```bash
+   scripts/check_resources.py
+   ```
+
+   If `mode` is `blocked`, stop and ask the user to free RAM; do not start Phase 1.
+   Once the work directory exists, save the same result with
+   `scripts/check_resources.py --json <workDir>/handoff/resources.json`.
+8. Write `fdroid-context.json` from `assets/context.example.json`, including the `policy`
+   block from step 1 and the `resources` block from step 7, and validate it:
 
    ```bash
    scripts/validate_context.py --schema assets/context.schema.json fdroid-context.json
    ```
 
-7. Show the planned upstream edits and ask for one explicit approval. Record it in
+9. Show the planned upstream edits and ask for one explicit approval. Record it in
    `approvals`.
 
 Work directory: `<paths.workRoot>/<package-id>/` with `upstream/` and `fdroiddata/`
 clones. Never reuse a dirty work tree.
 
-## Phase 1 — Parallel subagents
+## Phase 1 — Resource-aware subagents
 
 Read `agents/fdroid-repo-prep.md` and `agents/fdroid-metadata.md`; both are self-contained
 role prompts. If the companion agents were installed with `install.sh --with-agents`,
 you may launch them by name. Otherwise launch `general` with the full role prompt.
 
-Launch both in the same turn with the `subagent` tool, `background: true`, and these inputs:
+Re-run `scripts/check_resources.py` if the interview took a long time, then use
+`resources.mode` and `resources.allowParallelLight`:
+
+- `blocked`: stop and ask the user to free RAM.
+- `safe`, or `balanced` with `allowParallelLight: false`: launch `fdroid-repo-prep`
+  first and wait for it. Then launch `fdroid-metadata` for its light Stage 1. Do not
+  overlap the two.
+- `balanced` with `allowParallelLight: true`: launch both in the same turn with
+  `background: true`. The metadata agent must stop after its light Stage 1 and must not
+  run `fdroid` or build commands while the build is active.
+
+In every mode, only one heavy command runs at a time. Wrap builds and validations with
+`scripts/with_resource_lock.sh`; the lock serializes work across subagents and sessions.
+Tell the metadata agent explicitly to stop after Stage 1 and not to read
+`handoff/upstream.json` until the parent resumes it.
+
+Inputs for each agent:
 
 - the full role prompt (or the installed agent name);
 - the absolute path to `fdroid-context.json`;
 - the work directory and the handoff directory;
-- the rule "do not push; commit locally only".
+- the rule "do not push; commit locally only";
+- `RESOURCE_MODE`, `JVM_HEAP_MB`, and `HEAVY_JOBS` from the context.
 
 `fdroid-repo-prep` writes `handoff/upstream.json` and a short report.
 
 `fdroid-metadata` performs its independent preparation (fork, tools, categories,
 metadata skeleton, MR body), writes `handoff/publication-draft.json`, then stops.
 
-Do not wait for one before launching the other. Keep both session IDs.
+Keep both session IDs.
 
 ## Phase 2 — Synchronize and validate
 
@@ -95,10 +141,13 @@ Do not wait for one before launching the other. Keep both session IDs.
 2. Resume the `fdroid-metadata` subagent with the same session ID. Give it the path to
    `handoff/upstream.json` and ask it to finalize the metadata and run the validation
    matrix in `references/validation.md`.
-3. Read `references/validation.md` yourself and run the independent check:
+3. Wait until the metadata subagent has finished its validation. Do not run the parent
+   check while `fdroid` or `validate_metadata.py` is still running in the subagent.
+4. Read `references/validation.md` yourself and run the independent check, wrapped in the
+   resource lock:
 
    ```bash
-   scripts/validate_metadata.py \
+   scripts/with_resource_lock.sh scripts/validate_metadata.py \
      --context fdroid-context.json \
      --handoff handoff/upstream.json \
      --metadata fdroiddata/metadata/<package-id>.yml \
@@ -106,7 +155,7 @@ Do not wait for one before launching the other. Keep both session IDs.
      --check-urls --check-apks --check-remote --check-diff
    ```
 
-4. If either check reports an error, return to the metadata subagent with the exact
+5. If either check reports an error, return to the metadata subagent with the exact
    output and let it fix and re-run. Cap the loop at five iterations, then stop and
    report the blockers.
 
@@ -126,13 +175,19 @@ Push only if all of these are true:
 - [ ] The fork is public, the branch is not protected, and the commit hash exists on the
       upstream remote.
 - [ ] The MR body is complete, every checked box has evidence, and no placeholder remains.
+- [ ] `policy.blocking` is empty, `policy.maintenanceCommitment` is `true`, the 3-month
+      rule passes or a valid exemption is recorded, and `policy.userDecision` is
+      `proceed`.
+- [ ] No build or Gradle daemon is running and the resource lock is free.
 - [ ] `approvals.upstreamPush` and `approvals.autoPush` are `true`, and
       `approvals.neverReadyWithoutUser` is `true`.
 
-Ensure both branches have local commits, then push the upstream branch/tag and the
-`fdroiddata` branch:
+Ensure both branches have local commits, stop any leftover Gradle daemon, then push the
+upstream branch/tag and the `fdroiddata` branch:
 
 ```bash
+(cd upstream && ./gradlew --stop) 2>/dev/null || true
+(cd upstream/android && ./gradlew --stop) 2>/dev/null || true
 git -C upstream push origin HEAD:<upstream-branch>
 git -C upstream push origin <release-tag>
 git -C fdroiddata push -u origin <package-id>
@@ -180,6 +235,13 @@ Stop and ask the user when:
 - the fork is private or the branch is protected;
 - the upstream work tree is dirty or the release tag/assets are missing;
 - the app is not FOSS, uses non-free dependencies, or the license is unclear;
+- the policy preflight finds any blocking violation: non-free dependencies, an
+  irreproducible build, third-party rights, executable downloads without consent, a
+  quality problem, or fewer than 3 months of active development without an exemption;
+- the user wants to submit despite a blocking policy finding; refuse, explain the policy,
+  and offer the options in `references/policies.md`;
+- `resources.mode` is `blocked`, a build is killed with exit code 137 or reports OOM, or
+  the resource lock times out; ask the user to free RAM and re-run the check;
 - `fdroid lint` reports a policy problem that would require hiding files;
 - the metadata needs a category that does not exist in the official list;
 - a validation loop exceeds five iterations.
@@ -188,6 +250,8 @@ Stop and ask the user when:
 
 | File | When to read |
 |---|---|
+| `references/policies.md` | Phase 0/3: mandatory inclusion-policy preflight and blocking findings |
+| `references/resources.md` | Phase 0/1/2: memory-aware scheduling, build limits, resource lock |
 | `references/interview.md` | Phase 0: questions, GitLab identity, fork checks |
 | `references/categories.md` | Phase 0: live category fetch and proposal |
 | `references/metadata.md` | Phase 2: fields, build blocks, update rules |

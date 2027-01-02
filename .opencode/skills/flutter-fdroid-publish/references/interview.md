@@ -6,6 +6,7 @@ you cannot derive from the repository, and propose a default for every question.
 ## Contents
 
 - Detect the local GitLab identity
+- Policy and resource preflight
 - Questions
 - Derive and verify
 - Fork preflight
@@ -36,7 +37,40 @@ Rules:
 The fork is a fork of **`fdroid/fdroiddata`**, not of the app repository. The app
 repository is upstream; `fdroiddata` is the metadata repository reviewed by F-Droid.
 
-## 2. Questions
+## 2. Policy and resource preflight
+
+Before asking the interview questions, read `references/policies.md` and check the live
+<https://f-droid.org/docs/Inclusion_Policy/>. Run:
+
+```bash
+scripts/check_policy.py --repo "$APP_REPO"
+```
+
+Save the same run with `--json handoff/policy-evidence.json` once the work directory
+exists.
+
+Verify at least:
+
+- the license and dependencies are FLOSS, with no Firebase, Play Services, Crashlytics,
+  proprietary analytics, or ads;
+- the build is reproducible from public source without hiding files;
+- the application ID is unique and the app does not infringe third-party rights;
+- the app does not download executable code without opt-in consent;
+- the app is functional, useful, actively maintained, and not a demo or minor rebrand;
+- the project has at least 3 months of active development, or an allowed exemption:
+  proven users, another app of the author already on F-Droid, or an event-only app.
+
+If a blocking finding applies, stop before asking for fork details: explain it, present
+the options from `references/policies.md`, and ask the user how to proceed. Do not
+continue the interview as if the submission were viable. Warnings must be disclosed and
+acknowledged.
+
+Record the result in the `policy` block; do not proceed with `policy.blocking` non-empty.
+
+Before writing the context, run `scripts/check_resources.py` and record the `resources`
+block. If `mode` is `blocked`, stop and ask the user to free RAM.
+
+## 3. Questions
 
 Ask the following in one message. Mark the derived values and ask the user to confirm.
 
@@ -67,12 +101,17 @@ Ask the following in one message. Mark the derived values and ask the user to co
 | Upstream edits allowed | `true` only after the user sees the planned diff |
 | Upstream push allowed | `true` only with explicit confirmation |
 | Automatic fork push + draft MR | `true` only with explicit confirmation |
+| Policy decision | `proceed`, `adjust`, `postpone`, or `withdraw` after the findings |
+| Development months | Real elapsed history from Git; not the last release age |
+| Policy exemption | Empty, `proven-users`, `other-fdroid-apps`, or `event-only` |
+| Resource mode | `safe`, `balanced`, or `blocked` from `scripts/check_resources.py` |
+| JVM heap / Gradle workers | Derived from available RAM; do not raise them manually |
 | MR language | `en` |
 
 Do not ask for a keystore password. The signing certificate fingerprint is derived from
 the release APK, not from the keystore.
 
-## 3. Derive and verify
+## 4. Derive and verify
 
 Useful commands:
 
@@ -98,7 +137,7 @@ If `apksigner` is available, it is equally valid:
 apksigner verify --print-certs app-release.apk | grep SHA-256
 ```
 
-## 4. Fork preflight
+## 5. Fork preflight
 
 Check the fork before promising to use it:
 
@@ -126,7 +165,7 @@ glab repo fork fdroid/fdroiddata --clone --name fdroiddata
 `glab repo fork` forks into the authenticated user's namespace. For a group namespace,
 use the GitLab web UI or the API and then clone the resulting URL.
 
-## 5. Repository preflight
+## 6. Repository preflight
 
 In the app checkout:
 
@@ -143,9 +182,10 @@ Stop when:
 - the release APKs are missing;
 - the license is missing or non-FOSS;
 - the app depends on Firebase, Google Play Services, or another proprietary component
-  without a free flavor.
+  without a free flavor;
+- the policy preflight in section 2 has a blocking finding.
 
-## 6. Context file
+## 7. Context file
 
 Start from `assets/context.example.json`, replace every value, and validate:
 
@@ -155,9 +195,11 @@ scripts/validate_context.py --schema assets/context.schema.json fdroid-context.j
 
 The context must contain:
 
-- `mode`, `app`, `upstream`, `release`, `flutter`, `fork`, `category`, `approvals`,
-  `mr`, `paths`;
+- `mode`, `app`, `upstream`, `release`, `flutter`, `fork`, `category`, `resources`,
+  `policy`, `approvals`, `mr`, `paths`;
 - the category's `sourceSha256` from `scripts/fetch_categories.py`;
+- the `resources` block from `scripts/check_resources.py`;
+- the `policy` block from `references/policies.md`, with no blocking finding;
 - `approvals.neverReadyWithoutUser: true`;
 - no token, password, keystore path, or secret.
 

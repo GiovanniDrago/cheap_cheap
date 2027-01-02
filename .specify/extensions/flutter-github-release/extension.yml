@@ -3,8 +3,8 @@ schema_version: "1.0"
 extension:
   id: flutter-github-release
   name: "Flutter GitHub Release"
-  version: "1.0.0"
-  description: "Compute the next Flutter version tag, confirm it with the user, and run the existing tag-driven GitHub release flow"
+  version: "1.3.0"
+  description: "Pre-release by default with local-first builds and safe GitHub Actions fallback, explicit stable releases, and close-release workflow"
   author: Giovanni Drago
   repository: https://github.com/GiovanniDrago/opencode-skills
   license: GPL-3.0
@@ -21,13 +21,19 @@ requires:
 
 provides:
   commands:
+    - name: speckit.flutter-github-release.prerelease
+      file: commands/speckit.flutter-github-release.prerelease.md
+      description: "Run quality gates and publish/update the rolling GitHub pre-release"
     - name: speckit.flutter-github-release.publish
       file: commands/speckit.flutter-github-release.publish.md
-      description: "Compute the next Flutter release tag, ask for confirmation, and publish through scripts/tag-release.sh"
+      description: "Explicit stable release: compute the next tag, confirm, publish through scripts/tag-release.sh"
+    - name: speckit.flutter-github-release.close-release
+      file: commands/speckit.flutter-github-release.close-release.md
+      description: "Close manual validation tasks, merge the feature branch, and explicitly publish a stable release"
   scripts:
     - name: flutter-github-release-plan
       file: scripts/plan-release.sh
-      description: "Validate the Flutter release setup and compute the next version tag"
+      description: "Validate the stable Flutter release setup and compute the next version tag"
       runtimes:
         - bash
     - name: flutter-github-release-validate-tag
@@ -35,3 +41,31 @@ provides:
       description: "Validate a user-supplied release tag before publishing"
       runtimes:
         - bash
+    - name: flutter-github-release-publish-prerelease
+      file: scripts/publish-prerelease.sh
+      description: "Run quality gates and publish/update the rolling GitHub pre-release locally or through GitHub Actions"
+      runtimes:
+        - bash
+    - name: flutter-github-release-local-checks
+      file: scripts/run-local-checks.sh
+      description: "Run Flutter checks locally when the machine is suitable, otherwise defer to CI"
+      runtimes:
+        - bash
+    - name: flutter-github-release-check-resources
+      file: scripts/check_resources.py
+      description: "Report a memory-aware plan for local builds and choose GitHub Actions fallback when blocked"
+      runtimes:
+        - python
+    - name: flutter-github-release-close-tasks
+      file: scripts/close-release-tasks.py
+      description: "Inspect and close manual validation tasks in a Spec Kit tasks.md file"
+      runtimes:
+        - python
+
+hooks:
+  after_implement:
+    command: speckit.flutter-github-release.prerelease
+    priority: 20
+    optional: false
+    prompt: "Publish a rolling pre-release from the implemented change?"
+    description: "Run quality gates and publish the rolling GitHub pre-release after implementation"

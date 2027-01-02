@@ -140,6 +140,15 @@ hooks:
     prompt: Commit implementation changes?
     description: Auto-commit after implementation
     condition: null
+  - extension: flutter-github-release
+    command: speckit.flutter-github-release.prerelease
+    enabled: true
+    optional: false
+    priority: 20
+    prompt: Publish a rolling pre-release from the implemented change?
+    description: Run quality gates and publish the rolling GitHub pre-release after
+      implementation
+    condition: null
   after_checklist:
   - extension: git
     command: speckit.git.commit

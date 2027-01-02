@@ -62,13 +62,21 @@ MUST check GitHub releases over HTTPS, compare semantic versions, and MUST NOT i
 automatically. Silent checks, where supported, MUST run at most once per day; downloads MUST be
 initiated by the user. The F-Droid offline build MUST NOT perform in-app network update checks;
 its update action MAY open the public F-Droid package listing in the user's browser. A failed
-check MUST be non-blocking and MUST NOT produce repeated notifications. Every release MUST be
-identified by a `vX.Y.Z` tag, MUST produce signed Android APKs through the existing pipeline for
+check MUST be non-blocking and MUST NOT produce repeated notifications. Every stable release MUST
+be identified by a `vX.Y.Z` tag, MUST produce signed Android APKs through the existing pipeline for
 every published distribution variant, and MUST include release notes. The version in
 `pubspec.yaml` MUST be incremented consistently with the published tag.
 
+Automated builds, agent-initiated release requests, and Spec Kit implementation hooks MUST publish
+only a rolling GitHub pre-release identified by a non-`v*` tag (default `test-latest`) that is marked
+as a pre-release, is never marked latest, does not modify `pubspec.yaml`, and does not create or move
+a `vX.Y.Z` tag or stable release. An official stable release MUST be published only after an
+explicit maintainer request through the documented explicit Spec Kit command or release script.
+Pre-release assets MUST NOT be used as F-Droid metadata sources or as app update-check sources.
+
 **Rationale**: predictable, traceable updates reduce the risk of regressions and let the user
-decide when to upgrade.
+decide when to upgrade; pre-release-first delivery prevents unreviewed automated builds from
+becoming the official latest release.
 
 ### VI. English as the Working Language (NON-NEGOTIABLE)
 
@@ -132,4 +140,4 @@ justified, tracked, and explicitly approved; additional complexity MUST be justi
 Compliance MUST be reassessed at least on every release. The runtime reference guide is
 `README.md`, together with this constitution.
 
-**Version**: 1.2.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2027-01-01
+**Version**: 1.3.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2027-01-01

@@ -46,6 +46,25 @@
     "alternatives": ["Task", "Text Editor"],
     "sourceSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   },
+  "resources": {
+    "mode": "balanced",
+    "availableMb": 8192,
+    "heavyJobs": 1,
+    "gradleWorkers": 1,
+    "jvmHeapMb": 2048,
+    "allowParallelLight": true
+  },
+  "policy": {
+    "checkedOn": "2026-11-06",
+    "source": "https://f-droid.org/docs/Inclusion_Policy/",
+    "developmentStart": "2025-08-01",
+    "developmentMonths": 15,
+    "exemption": "",
+    "maintenanceCommitment": true,
+    "blocking": [],
+    "warnings": [],
+    "userDecision": "proceed"
+  },
   "approvals": {
     "upstreamChanges": true,
     "upstreamPush": true,

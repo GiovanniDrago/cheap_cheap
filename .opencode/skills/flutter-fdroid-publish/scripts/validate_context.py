@@ -62,6 +62,63 @@ def check_placeholders(value: Any, path: str, errors: list[str]) -> None:
             check_placeholders(item, join(path, index), errors)
 
 
+def check_policy(context: Any, errors: list[str]) -> None:
+    """Enforce the F-Droid policy gate recorded in the context."""
+    if not isinstance(context, dict):
+        return
+    policy = context.get("policy")
+    if not isinstance(policy, dict):
+        # The schema already reports a missing or malformed policy block.
+        return
+
+    blocking = policy.get("blocking")
+    if isinstance(blocking, list) and blocking:
+        joined = "; ".join(str(item) for item in blocking)
+        errors.append(
+            "policy.blocking: resolve the blocking findings before publishing: "
+            f"{joined}"
+        )
+
+    months = policy.get("developmentMonths")
+    exemption = policy.get("exemption")
+    if (
+        isinstance(months, (int, float))
+        and not isinstance(months, bool)
+        and months < 3
+        and not exemption
+    ):
+        errors.append(
+            "policy.developmentMonths: fewer than 3 months of active development "
+            "requires an exemption (proven-users, other-fdroid-apps, event-only)"
+        )
+
+    if policy.get("maintenanceCommitment") is not True:
+        errors.append(
+            "policy.maintenanceCommitment: the user must explicitly confirm ongoing "
+            "maintenance"
+        )
+
+    if policy.get("userDecision") != "proceed":
+        errors.append(
+            "policy.userDecision: must be 'proceed' after the user has seen the findings"
+        )
+
+
+def check_resources(context: Any, errors: list[str]) -> None:
+    """Reject a publication context that was created in the blocked memory mode."""
+    if not isinstance(context, dict):
+        return
+    resources = context.get("resources")
+    if not isinstance(resources, dict):
+        # The block is optional; it is only present when the resource check ran.
+        return
+    if resources.get("mode") == "blocked":
+        errors.append(
+            "resources.mode: not enough available memory; free RAM and re-run "
+            "check_resources.py"
+        )
+
+
 def validate(instance: Any, schema: dict[str, Any], path: str, errors: list[str]) -> None:
     if not isinstance(schema, dict):
         return
@@ -167,6 +224,8 @@ def main() -> int:
     errors: list[str] = []
     validate(context, schema, "", errors)
     check_placeholders(context, "", errors)
+    check_policy(context, errors)
+    check_resources(context, errors)
 
     if args.json:
         print(

@@ -37,11 +37,46 @@ CheapCheap ships two Android variants from the same source tag:
 
 ## Releasing Android APKs
 
+Releases are pre-release by default:
+
+```bash
+/speckit.flutter-github-release.prerelease
+```
+
+The pre-release command is local-first with separate limits for checks and Android builds:
+`flutter analyze`/`flutter test` run locally when `checksAllowed=true` (~2 GB available), while a
+local Android build requires `buildAllowed=true` (8 GB available by default, 10 GB on
+Android-kernel/aarch64 hosts such as this workspace VM), Flutter, Android SDK, and release signing.
+When only checks are allowed it runs checks locally and builds the signed test APK in GitHub
+Actions with `skip_checks=true`; it never risks an OOM. Use `--mode actions` to force Actions or
+`--mode local` to require local execution.
+
+The GitHub fallback workflow is `Android Test Build`:
+
+```bash
+gh workflow run android-test-build.yml --ref <branch> -f abi=arm64-v8a
+```
+
+It runs any checks skipped locally, builds signed GitHub test APK(s) (default arm64, `abi=all` for
+all ABIs), uploads the artifact plus `SHA256SUMS`, and creates or updates the rolling pre-release
+`test-latest` marked as a pre-release and never latest. It never edits `pubspec.yaml`, never
+creates a `v*` tag, and never changes the stable release.
+
+With the Spec Kit extension `flutter-github-release` installed, the pre-release is published after
+`/speckit.implement` finishes and tests pass through the `after_implement` hook
+(`/speckit.flutter-github-release.prerelease`).
+
+Official stable releases happen only on explicit request:
+
 ```bash
 ./scripts/tag-release.sh vX.Y.Z
 ```
 
-That command updates `pubspec.yaml`, pushes the version bump commit, creates an annotated tag, and pushes the tag. GitHub Actions then builds and publishes signed cloud APKs (`app-<abi>-release.apk`) and offline F-Droid APKs (`cheapcheap-offline-<abi>-release.apk`) for that tag.
+Only this explicit command (or `/speckit.flutter-github-release.publish` /
+`/speckit.flutter-github-release.close-release`) updates `pubspec.yaml`, pushes the version bump
+commit, creates an annotated tag, and pushes the tag. GitHub Actions then builds and publishes
+signed cloud APKs (`app-<abi>-release.apk`) and offline F-Droid APKs
+(`cheapcheap-offline-<abi>-release.apk`) for that tag as the latest stable release.
 
 The release workflow expects these GitHub secrets:
 

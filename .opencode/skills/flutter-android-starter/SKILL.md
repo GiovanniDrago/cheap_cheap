@@ -47,6 +47,7 @@ Riverpod v2 with `flutter_riverpod`.
 This skill **references** `flutter-github-deploy` rather than duplicating it.
 
 - If `flutter-github-deploy` is available in the OpenCode skills registry, load and apply it after the foundation is set.
+- `flutter-github-deploy` adds both the rolling pre-release workflow (default for test/automated builds) and the explicit stable release workflow, plus the release policy section for `AGENTS.md`. Release checks/builds are local-first when the machine has enough resources and fall back safely to GitHub Actions otherwise.
 - If it is not available, document in the README that the user can apply it later.
 
 # Source patterns to mirror
@@ -448,8 +449,8 @@ class HomePage extends ConsumerWidget {
 ## Phase 10: Verification
 - [ ] Run `flutter pub get`.
 - [ ] Run `flutter gen-l10n`.
-- [ ] Run `flutter analyze`.
-- [ ] Confirm the app builds and runs with working theme and locale toggles.
+- [ ] Run `flutter analyze` locally only when the machine has enough resources; otherwise rely on GitHub Actions.
+- [ ] Confirm the app builds and runs with working theme and locale toggles (use CI on low-memory machines; never start a local Android build when resources are insufficient).
 
 # Comprehensive .gitignore template
 
@@ -593,7 +594,7 @@ Apply only minimal adaptations. Keep the foundation identical.
 After the foundation is complete:
 
 1. Check if `flutter-github-deploy` is in the available skills.
-2. If yes, load it and follow its workflow to add the tag-driven GitHub Actions Android release flow.
+2. If yes, load it and follow its workflow to add the pre-release and explicit stable GitHub Actions Android release flows and the release policy.
 3. If no, append this section to the README:
    ```markdown
    ## GitHub Release Build (Optional)
@@ -604,7 +605,7 @@ After the foundation is complete:
 - This skill is designed for **new projects**. Running it on an existing project may overwrite `lib/main.dart` and `pubspec.yaml`.
 - The demo `HomePage` in `lib/main.dart` is intentionally minimal. It should be replaced with real app screens.
 - `shared_preferences` is suitable for small config data (theme ID, locale). Do not use it for large datasets or complex relational data.
-- A local `flutter build apk --release` may fail without local Android signing files. The debug build will work for development.
+- A local `flutter build apk --release` may fail without local Android signing files, and local builds can exhaust memory on small machines. Prefer GitHub Actions via `flutter-github-deploy` for APK builds; if a local build is explicitly requested, run `check_resources.py` first and cap Gradle/JVM memory.
 
 # Implementation checklist for OpenCode
 - inspect the target directory; run `flutter create --platforms=android .` only if needed
@@ -616,8 +617,8 @@ After the foundation is complete:
 - create or update `.gitignore` with the comprehensive template
 - check for `flutter-github-deploy` skill availability and apply if present
 - generate or update `README.md` with a friendly title and startup commands
-- run `flutter pub get`, `flutter gen-l10n`, and `flutter analyze`
-- verify the app runs and theme/locale toggles work
+- run `flutter pub get` and `flutter gen-l10n`; run `flutter analyze` only when the machine is suitable, otherwise verify through CI
+- verify the app runs and theme/locale toggles work (build APK via GitHub Actions on low-memory machines)
 
 # Expected outcome
 After applying this skill, the target repository should be a runnable Flutter Android project with:

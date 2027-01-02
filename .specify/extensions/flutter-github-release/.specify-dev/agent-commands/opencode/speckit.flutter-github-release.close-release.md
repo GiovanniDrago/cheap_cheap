@@ -1,10 +1,18 @@
 ---
-description: Close manual validation tasks, merge the feature branch to main, and publish a Flutter GitHub release
+description: Close manual validation tasks, merge the feature branch to main, and explicitly publish a stable Flutter GitHub release
 ---
 
-# Close Feature and Publish Release
 
-Use this command after the feature's automated tests and manual validation are complete. It marks the remaining manual validation tasks in `tasks.md` complete (or leaves explicit exceptions open), merges the feature branch into `main`, and runs the same release pipeline as `/speckit.flutter-github-release.publish`.
+<!-- Extension: flutter-github-release -->
+<!-- Config: .specify/extensions/flutter-github-release/ -->
+# Close Feature and Publish Stable Release
+
+Use this command only on explicit user request after the feature's automated tests and manual
+validation are complete. It marks the remaining manual validation tasks in `tasks.md` complete (or
+leaves explicit exceptions open), merges the feature branch into `main`, and runs the explicit
+stable release pipeline from `speckit.flutter-github-release.publish`.
+
+Generic or automatic release requests must use `speckit.flutter-github-release.prerelease` instead.
 
 ## Arguments
 
@@ -21,7 +29,7 @@ Supported options:
 - `--dry-run` — print the planned task changes, branch/merge plan, and release plan without modifying files, merging, tagging, or pushing.
 - `--tag vX.Y.Z` — optional candidate release tag passed to the release planning step; the release command still requires tag confirmation.
 - `--direct` — merge locally into `main` instead of creating/merging a GitHub PR.
-- `--skip-checks` — skip running local `flutter analyze` / `flutter test` before closing (use only when CI has already validated the exact commit).
+- `--skip-checks` — skip the quality gates before closing (use only when CI has already validated the exact commit). By default the gates run locally when the machine is suitable, otherwise they are deferred to CI; local APK builds are never run here.
 
 Parse all options from `$ARGUMENTS`; reject unknown options or malformed values with a clear message and stop.
 
@@ -36,7 +44,7 @@ Parse all options from `$ARGUMENTS`; reject unknown options or malformed values 
 2. **Inspect open tasks (read-only)**
    - Run:
      ```bash
-     python3 scripts/close-release-tasks.py --tasks "$TASKS" \
+     python3 .specify/extensions/flutter-github-release/scripts/close-release-tasks.py --tasks "$TASKS" \
        --except "<comma-separated exceptions, or empty>" \
        --reason "<reason, or empty>"
      ```
@@ -46,7 +54,17 @@ Parse all options from `$ARGUMENTS`; reject unknown options or malformed values 
    - Show the detected manual tasks, the tasks that would be checked, and the exceptions that would remain open.
 
 3. **Run automated quality gates**
-   - Unless `--skip-checks` was provided, run `flutter analyze` and `flutter test` (or the project's documented equivalents) and stop on failure.
+   - If `--skip-checks` was provided, skip this step.
+   - Otherwise run:
+     ```bash
+     .specify/extensions/flutter-github-release/scripts/run-local-checks.sh --mode auto
+     ```
+     This runs `flutter analyze` and `flutter test` locally only when the machine has enough
+     resources and Flutter is available; on low-memory machines it prints
+     `QUALITY_GATE=deferred-to-ci` and exits 0 instead of risking an out-of-memory crash. Stop on
+     any non-zero exit. If the result is `deferred-to-ci`, rely on the PR/CI checks in step 6 and,
+     for `--direct`, require the user to confirm CI already passed the exact commit.
+   - Do not start a local APK build in this command; releases are built by GitHub Actions.
    - If `--dry-run` was provided, also run the read-only release planning step if available, show the candidate tag and warnings, and stop without editing, merging, pushing, tagging, or publishing.
 
 4. **Confirm before mutation**
@@ -55,13 +73,13 @@ Parse all options from `$ARGUMENTS`; reject unknown options or malformed values 
      - manual tasks that will be marked `[X]`;
      - exceptions that will remain `[ ]` and their reason;
      - whether merge will use a PR or `--direct`;
-     - target branch `main` and that the stable release workflow will be triggered after merge.
+     - target branch `main` and that this will publish a **stable** release and trigger the stable release workflow after merge.
    - Ask for explicit confirmation (use the question tool when available). If the user declines, stop without changing anything.
 
 5. **Mark tasks and commit**
    - Run the helper with `--apply`:
      ```bash
-     python3 scripts/close-release-tasks.py --tasks "$TASKS" \
+     python3 .specify/extensions/flutter-github-release/scripts/close-release-tasks.py --tasks "$TASKS" \
        --except "<comma-separated exceptions, or empty>" \
        --reason "<reason, or empty>" --apply
      ```
@@ -85,17 +103,17 @@ Parse all options from `$ARGUMENTS`; reject unknown options or malformed values 
    - Verify `git status --short` is clean and the current branch is `main`.
 
 7. **Publish the stable release**
-   - Execute the full release workflow from `.specify/extensions/flutter-github-release/commands/speckit.flutter-github-release.publish.md` using the candidate `--tag` if supplied (otherwise no candidate):
+   - Execute the full explicit stable release workflow from `.specify/extensions/flutter-github-release/commands/speckit.flutter-github-release.publish.md` using the candidate `--tag` if supplied (otherwise no candidate):
      - run `.specify/extensions/flutter-github-release/scripts/plan-release.sh` from the repository root;
      - show the version proposal, bump reason, build number, and warnings;
      - ask the user to confirm or provide a different tag (never bypass confirmation, even when `--tag` was supplied);
      - validate a changed tag with `.specify/extensions/flutter-github-release/scripts/validate-tag.sh <tag> "<LATEST_VERSION>"`;
-     - run `./scripts/tag-release.sh <tag>`; let that script own the `pubspec.yaml` bump, commit, push, and annotated tag;
-     - monitor the tag-triggered `Android Publish Build` workflow with `gh run watch` when `gh` is available;
+     - run `<repo-root>/scripts/tag-release.sh <tag>`; let that script own the `pubspec.yaml` bump, commit, push, and annotated tag;
+     - monitor the tag-triggered stable release workflow with `gh run watch` when `gh` is available;
      - on success report the GitHub Release URL and asset names.
    - If the release fails after merge or tag creation, report exactly what was committed, pushed, and tagged; do not roll back automatically.
 
 8. **Final report**
-   - Report: feature branch merged, tasks checked, exceptions left open (if any), merge commit/PR URL, release tag, release URL, published APK assets, and any warnings.
+   - Report: feature branch merged, tasks checked, exceptions left open (if any), merge commit/PR URL, release tag, release URL, published assets, and any warnings.
    - Note that exceptions left open remain unchecked in `tasks.md` and in the release-close notes.
    - Reply in the user's language.

@@ -2,13 +2,27 @@ name: Android Test Build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - '002-home-screen-widgets'
+    inputs:
+      abi:
+        description: 'ABI to build (or all)'
+        type: choice
+        options:
+          - arm64-v8a
+          - armeabi-v7a
+          - x86_64
+          - all
+        default: arm64-v8a
+      skip_checks:
+        description: 'Skip flutter analyze/test (already passed locally)'
+        type: boolean
+        default: false
 
 concurrency:
   group: android-test-build-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  PRE_RELEASE_TAG: test-latest
 
 jobs:
   build-android-test:
@@ -17,6 +31,7 @@ jobs:
       contents: read
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
+      abi: ${{ steps.version.outputs.abi }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,13 +56,17 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Analyze
+        if: ${{ github.event.inputs.skip_checks != 'true' }}
         run: flutter analyze
 
       - name: Run tests
+        if: ${{ github.event.inputs.skip_checks != 'true' }}
         run: flutter test
 
       - name: Compute test version
         id: version
+        env:
+          INPUT_ABI: ${{ github.event.inputs.abi || 'arm64-v8a' }}
         run: |
           latest_tag="$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
           if [[ -n "$latest_tag" ]]; then
@@ -65,6 +84,7 @@ jobs:
           app_version="${base_version}-test.${GITHUB_RUN_NUMBER}"
           echo "app_version=${app_version}" >> "$GITHUB_OUTPUT"
           echo "build_number=${base_build}" >> "$GITHUB_OUTPUT"
+          echo "abi=${INPUT_ABI}" >> "$GITHUB_OUTPUT"
           echo "latest_release_tag=${latest_tag:-none}" >> "$GITHUB_OUTPUT"
 
       - name: Decode keystore
@@ -84,36 +104,56 @@ jobs:
           echo "keyAlias=${KEY_ALIAS}" >> android/key.properties
           echo "storeFile=cheapcheap.keystore" >> android/key.properties
 
-      - name: Build test APK (arm64)
+      - name: Build test APKs
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
           BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+          INPUT_ABI: ${{ steps.version.outputs.abi }}
         run: |
-          flutter build apk --release --flavor github --target lib/main.dart \
-            --split-per-abi --target-platform android-arm64 \
-            --build-name "$APP_VERSION" \
-            --build-number "$BUILD_NUMBER"
+          if [[ "$INPUT_ABI" == "all" ]]; then
+            specs=("armeabi-v7a:android-arm" "arm64-v8a:android-arm64" "x86_64:android-x64")
+          else
+            case "$INPUT_ABI" in
+              armeabi-v7a) specs=("armeabi-v7a:android-arm") ;;
+              arm64-v8a) specs=("arm64-v8a:android-arm64") ;;
+              x86_64) specs=("x86_64:android-x64") ;;
+              *) echo "Unsupported ABI: $INPUT_ABI" >&2; exit 1 ;;
+            esac
+          fi
+          mkdir -p dist
+          for spec in "${specs[@]}"; do
+            abi="${spec%%:*}"
+            platform="${spec#*:}"
+            case "$abi" in
+              armeabi-v7a) label="arm" ;;
+              arm64-v8a) label="arm64" ;;
+              x86_64) label="x86_64" ;;
+            esac
+            flutter build apk --release --flavor github --target lib/main.dart \
+              --split-per-abi --target-platform="$platform" \
+              --build-name "$APP_VERSION" \
+              --build-number "$BUILD_NUMBER"
+            cp "build/app/outputs/flutter-apk/app-${abi}-github-release.apk" \
+              "dist/CheapCheap-${APP_VERSION}-${label}.apk"
+          done
+          (cd dist && sha256sum CheapCheap-*.apk > SHA256SUMS)
 
-      - name: Prepare artifact
+      - name: Prepare summary
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
           BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+          INPUT_ABI: ${{ steps.version.outputs.abi }}
           LATEST_RELEASE_TAG: ${{ steps.version.outputs.latest_release_tag }}
         run: |
-          mkdir -p dist
-          apk_name="CheapCheap-${APP_VERSION}-arm64.apk"
-          apk_version_code=$((BUILD_NUMBER * 10 + 2))
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-github-release.apk "dist/${apk_name}"
-          (cd dist && sha256sum "${apk_name}" > "${apk_name}.sha256")
           {
             echo "### Android test build"
             echo ""
-            echo "- Version: \`${APP_VERSION}\` (base build \`${BUILD_NUMBER}\`, arm64 versionCode \`${apk_version_code}\`)"
+            echo "- Version: \`${APP_VERSION}\` (base build \`${BUILD_NUMBER}\`, ABI \`${INPUT_ABI}\`)"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- Latest stable release tag: \`${LATEST_RELEASE_TAG}\`"
-            echo "- APK: \`${apk_name}\`"
+            echo "- Artifacts: \`cheapcheap-test-${{ github.run_number }}\`"
             echo ""
-            echo "Download the artifact \`cheapcheap-test-${{ github.run_number }}\` from this workflow run, or download the APK from the rolling pre-release \`test-latest\`. Stable releases are not modified."
+            echo "Download the APK(s) from the rolling pre-release \`${PRE_RELEASE_TAG}\`. Stable releases are not modified."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test APK artifact
@@ -121,8 +161,8 @@ jobs:
         with:
           name: cheapcheap-test-${{ github.run_number }}
           path: |
-            dist/CheapCheap-*-arm64.apk
-            dist/CheapCheap-*-arm64.apk.sha256
+            dist/CheapCheap-*.apk
+            dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
 
@@ -143,7 +183,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ needs.build-android-test.outputs.app_version }}
         run: |
-          tag="test-latest"
+          tag="${PRE_RELEASE_TAG}"
+          if [[ "$tag" == v* ]]; then
+            echo "Rolling pre-release tag must not be a stable v* tag" >&2
+            exit 1
+          fi
           title="CheapCheap test build ${APP_VERSION}"
           notes="Rolling pre-release for testing builds. Not an official release. Commit: ${GITHUB_SHA}. Workflow run: ${GITHUB_RUN_ID}."
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

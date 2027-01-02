@@ -17,6 +17,7 @@
 | ABIs | {{ABIS}} |
 | Signing certificate SHA-256 | `{{SIGNING_KEY_SHA256}}` |
 | Reproducible build | {{REPRODUCIBLE}} |
+| Policy preflight | {{POLICY_RESULT}} |
 
 ## What changed
 
@@ -45,6 +46,10 @@
 | Fork pipeline | {{PIPELINE_RESULT}} | {{PIPELINE_URL}} |
 
 ## Checklist
+
+### Policy
+
+* [ ] The app is still actively maintained and the [inclusion policy](https://f-droid.org/docs/Inclusion_Policy) was re-checked on {{POLICY_CHECKED_ON}} with no blocking finding. {{POLICY_EVIDENCE}}
 
 ### Metadata
 

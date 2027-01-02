@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Stable release helper. Invoke only on explicit maintainer request; automated
+# and agent-initiated releases must use the rolling pre-release workflow.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then

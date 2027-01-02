@@ -13,6 +13,7 @@
     "flutter",
     "fork",
     "category",
+    "policy",
     "approvals",
     "mr",
     "paths"
@@ -219,6 +220,97 @@
         "sourceSha256": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "availableMb",
+        "heavyJobs",
+        "gradleWorkers",
+        "jvmHeapMb",
+        "allowParallelLight"
+      ],
+      "properties": {
+        "mode": {
+          "enum": ["safe", "balanced", "blocked"]
+        },
+        "availableMb": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "heavyJobs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gradleWorkers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jvmHeapMb": {
+          "type": "integer",
+          "minimum": 512
+        },
+        "allowParallelLight": {
+          "type": "boolean"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checkedOn",
+        "source",
+        "developmentStart",
+        "developmentMonths",
+        "exemption",
+        "maintenanceCommitment",
+        "blocking",
+        "warnings",
+        "userDecision"
+      ],
+      "properties": {
+        "checkedOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "developmentStart": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "developmentMonths": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exemption": {
+          "enum": ["", "proven-users", "other-fdroid-apps", "event-only"]
+        },
+        "maintenanceCommitment": {
+          "type": "boolean"
+        },
+        "blocking": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "userDecision": {
+          "enum": ["proceed", "adjust", "postpone", "withdraw"]
         }
       }
     },
