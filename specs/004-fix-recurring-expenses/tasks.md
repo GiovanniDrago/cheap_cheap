@@ -200,3 +200,10 @@ Task: "Update lib/ui/home_screen.dart for recurring previews ..."
 - All new user-facing strings live in both `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`; no hardcoded labels.
 - Commit after each task or logical group; stop at checkpoints to validate stories independently.
 - T016 validation notes: `flutter analyze` passed with no issues and the full `flutter test` suite passed (122 tests). On-device manual quickstart scenarios were not executed in this environment; automated widget/unit tests cover the preview, edit-frequency, disable/re-enable, localization, and persistence flows.
+
+---
+
+## Phase 7: Convergence
+
+- [ ] T017 Add a pure signed preview total helper in `lib/domain/recurrence_calculator.dart` and wire it into `lib/ui/home_screen.dart` so the parenthesized header final-balance preview combines recorded full-month allocations with preview occurrences while keeping the primary/effective total and all non-header calculations recorded-only per FR-023/SC-008 (missing)
+- [ ] T018 Add unit tests for the signed preview total in `test/domain/recurrence_calculator_test.dart` and widget tests in `test/ui/screens/home_screen_recurring_preview_test.dart` covering the parenthesized header preview in English and Italian, future months with previews only, omission when projected and effective totals match, and unchanged recorded primary totals; update the existing header expectation as needed per SC-008/plan D7 (partial)
