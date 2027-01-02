@@ -260,6 +260,24 @@ abstract class AppLocalizations {
   /// **'Yearly'**
   String get recurrenceYearly;
 
+  /// No description provided for @recurrencePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get recurrencePreview;
+
+  /// Accessibility label for a recurring transaction preview
+  ///
+  /// In en, this message translates to:
+  /// **'Preview of {name} on {date}: {amount}'**
+  String recurrencePreviewA11y(String name, String date, String amount);
+
+  /// No description provided for @recurrenceDisableFuturePayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable future payments'**
+  String get recurrenceDisableFuturePayments;
+
   /// No description provided for @reminder.
   ///
   /// In en, this message translates to:

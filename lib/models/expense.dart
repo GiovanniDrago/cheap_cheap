@@ -132,6 +132,8 @@ class Expense {
     );
   }
 
+  static const Object _unsetRecurrence = Object();
+
   Expense copyWith({
     String? id,
     DateTime? date,
@@ -141,7 +143,7 @@ class Expense {
     String? iconId,
     String? categoryId,
     String? note,
-    Recurrence? recurrence,
+    Object? recurrence = _unsetRecurrence,
     SplitPlan? splitPlan,
     DateTime? refundDate,
     String? refundNote,
@@ -160,7 +162,9 @@ class Expense {
       iconId: iconId ?? this.iconId,
       categoryId: categoryId ?? this.categoryId,
       note: note ?? this.note,
-      recurrence: recurrence ?? this.recurrence,
+      recurrence: identical(recurrence, _unsetRecurrence)
+          ? this.recurrence
+          : recurrence as Recurrence?,
       splitPlan: splitPlan ?? this.splitPlan,
       refundDate: refundDate ?? this.refundDate,
       refundNote: refundNote ?? this.refundNote,

@@ -1,5 +1,7 @@
 enum RecurrenceType { none, daily, monthly, yearly }
 
+const Object _unsetRecurrenceValue = Object();
+
 class Recurrence {
   Recurrence({
     required this.type,
@@ -8,6 +10,7 @@ class Recurrence {
     this.reminderEnabled = false,
     this.reminderDaysBefore = 1,
     this.reminderMessage = '',
+    this.isActive = true,
   });
 
   final RecurrenceType type;
@@ -16,22 +19,29 @@ class Recurrence {
   final bool reminderEnabled;
   final int reminderDaysBefore;
   final String reminderMessage;
+  final bool isActive;
 
   Recurrence copyWith({
     RecurrenceType? type,
-    int? dayOfMonth,
-    int? monthOfYear,
+    Object? dayOfMonth = _unsetRecurrenceValue,
+    Object? monthOfYear = _unsetRecurrenceValue,
     bool? reminderEnabled,
     int? reminderDaysBefore,
     String? reminderMessage,
+    bool? isActive,
   }) {
     return Recurrence(
       type: type ?? this.type,
-      dayOfMonth: dayOfMonth ?? this.dayOfMonth,
-      monthOfYear: monthOfYear ?? this.monthOfYear,
+      dayOfMonth: identical(dayOfMonth, _unsetRecurrenceValue)
+          ? this.dayOfMonth
+          : dayOfMonth as int?,
+      monthOfYear: identical(monthOfYear, _unsetRecurrenceValue)
+          ? this.monthOfYear
+          : monthOfYear as int?,
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
       reminderDaysBefore: reminderDaysBefore ?? this.reminderDaysBefore,
       reminderMessage: reminderMessage ?? this.reminderMessage,
+      isActive: isActive ?? this.isActive,
     );
   }
 
@@ -43,6 +53,7 @@ class Recurrence {
       'reminderEnabled': reminderEnabled,
       'reminderDaysBefore': reminderDaysBefore,
       'reminderMessage': reminderMessage,
+      'active': isActive,
     };
   }
 
@@ -57,6 +68,7 @@ class Recurrence {
       reminderEnabled: json['reminderEnabled'] as bool? ?? false,
       reminderDaysBefore: json['reminderDaysBefore'] as int? ?? 1,
       reminderMessage: json['reminderMessage'] as String? ?? '',
+      isActive: json['active'] as bool? ?? true,
     );
   }
 }

@@ -26,7 +26,7 @@ description: "Task list for recurring expense previews and edit controls"
 
 **Purpose**: Add all user-facing text required by the feature before implementing UI.
 
-- [ ] T001 Add localization keys for the preview badge, preview accessibility label, recurrence frequency/day/month controls, and disable-future-payments control to `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`, then regenerate generated localizations with the existing l10n tooling
+- [X] T001 Add localization keys for the preview badge, preview accessibility label, recurrence frequency/day/month controls, and disable-future-payments control to `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`, then regenerate generated localizations with the existing l10n tooling
 
 ---
 
@@ -36,12 +36,12 @@ description: "Task list for recurring expense previews and edit controls"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T002 [P] Write unit tests for `Recurrence` JSON round-trip and legacy missing-`active` default in `test/models/recurrence_test.dart`
-- [ ] T003 Extend `Recurrence` in `lib/models/recurrence.dart` with `bool isActive` defaulting to `true`, JSON key `active` written on save and defaulting to `true` when absent/null on read, and `copyWith` support that allows setting fields explicitly (including clearing nullable day/month values as needed)
-- [ ] T004 [P] Create the transient `RecurringOccurrence` model in `lib/models/recurring_occurrence.dart` with `source` (`Expense`) and date-only `date` (`DateTime`), never persisted
-- [ ] T005 Write unit tests for `RecurrenceCalculator.previewOccurrencesForMonth(expenses, month, {now})` in `test/domain/recurrence_calculator_test.dart` covering: next-month monthly preview, daily occurrences each eligible day, yearly matching month, month-end clamping (31 → 28/29/30 and back to 31), Feb 29 yearly fallback to Feb 28 in non-leap years, source-date exclusion, configured day before source date, current/past-date filtering, past-month exclusion, inactive recurrence exclusion, refunded source inclusion, deleted source absence, recurring income, duplicates, and deterministic ordering
-- [ ] T006 Implement `RecurrenceCalculator.previewOccurrencesForMonth` in `lib/domain/recurrence_calculator.dart` with pure local-calendar date rules, injectable `now` (defaulting to current local day at call site), active/type filtering, clamping rules, strict-after-source-date rule, not-before-today rule, and deterministic descending date ordering; do not modify `lib/domain/finance_calculator.dart` recorded allocation rules
-- [ ] T007 Add `previewOccurrencesForMonth(DateTime month, {DateTime? now})` to `AppState` in `lib/state/app_state.dart` delegating to `RecurrenceCalculator` over `expenses`, leaving `expenseAllocationsForMonth` and all recorded-total/statistics/budget/widget/export paths unchanged
+- [X] T002 [P] Write unit tests for `Recurrence` JSON round-trip and legacy missing-`active` default in `test/models/recurrence_test.dart`
+- [X] T003 Extend `Recurrence` in `lib/models/recurrence.dart` with `bool isActive` defaulting to `true`, JSON key `active` written on save and defaulting to `true` when absent/null on read, and `copyWith` support that allows setting fields explicitly (including clearing nullable day/month values as needed)
+- [X] T004 [P] Create the transient `RecurringOccurrence` model in `lib/models/recurring_occurrence.dart` with `source` (`Expense`) and date-only `date` (`DateTime`), never persisted
+- [X] T005 Write unit tests for `RecurrenceCalculator.previewOccurrencesForMonth(expenses, month, {now})` in `test/domain/recurrence_calculator_test.dart` covering: next-month monthly preview, daily occurrences each eligible day, yearly matching month, month-end clamping (31 → 28/29/30 and back to 31), Feb 29 yearly fallback to Feb 28 in non-leap years, source-date exclusion, configured day before source date, current/past-date filtering, past-month exclusion, inactive recurrence exclusion, refunded source inclusion, deleted source absence, recurring income, duplicates, and deterministic ordering
+- [X] T006 Implement `RecurrenceCalculator.previewOccurrencesForMonth` in `lib/domain/recurrence_calculator.dart` with pure local-calendar date rules, injectable `now` (defaulting to current local day at call site), active/type filtering, clamping rules, strict-after-source-date rule, not-before-today rule, and deterministic descending date ordering; do not modify `lib/domain/finance_calculator.dart` recorded allocation rules
+- [X] T007 Add `previewOccurrencesForMonth(DateTime month, {DateTime? now})` to `AppState` in `lib/state/app_state.dart` delegating to `RecurrenceCalculator` over `expenses`, leaving `expenseAllocationsForMonth` and all recorded-total/statistics/budget/widget/export paths unchanged
 
 **Checkpoint**: Recurrence projection, backward-compatible active state, and localized strings are ready; user stories can now start.
 
@@ -55,11 +55,11 @@ description: "Task list for recurring expense previews and edit controls"
 
 ### Tests for User Story 1
 
-- [ ] T008 [US1] Write widget tests in `test/ui/screens/home_screen_recurring_preview_test.dart` for: next-month preview visibility on the scheduled day with source name/amount/note/icon; localized "Preview"/"Anteprima" badge and semantic label; preview-only month not showing the empty state; tapping a preview opening `ExpenseDetailScreen` for the source expense; recorded month total unchanged by previews; no duplicate on the source date
+- [X] T008 [US1] Write widget tests in `test/ui/screens/home_screen_recurring_preview_test.dart` for: next-month preview visibility on the scheduled day with source name/amount/note/icon; localized "Preview"/"Anteprima" badge and semantic label; preview-only month not showing the empty state; tapping a preview opening `ExpenseDetailScreen` for the source expense; recorded month total unchanged by previews; no duplicate on the source date
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] Update `lib/ui/home_screen.dart` to fetch recorded allocations and preview occurrences for each displayed month via `AppState`, merge them into day groups, render preview cards with the localized preview badge, recurring icon, source details, signed amount formatting, semantic label, and tap handler opening `AppRouter.showExpenseDetails` for the source expense; exclude previews from day/empty-state total logic and do not add previews to long-press action menus
+- [X] T009 [US1] Update `lib/ui/home_screen.dart` to fetch recorded allocations and preview occurrences for each displayed month via `AppState`, merge them into day groups, render preview cards with the localized preview badge, recurring icon, source details, signed amount formatting, semantic label, and tap handler opening `AppRouter.showExpenseDetails` for the source expense; exclude previews from day/empty-state total logic and do not add previews to long-press action menus
 
 **Checkpoint**: User Story 1 is fully functional and testable independently (MVP).
 
@@ -73,11 +73,11 @@ description: "Task list for recurring expense previews and edit controls"
 
 ### Tests for User Story 2
 
-- [ ] T010 [US2] Write widget tests in `test/ui/screens/expense_detail_recurrence_test.dart` for: recurrence section present and pre-filled for existing recurring expense; frequency dropdown offers none/daily/monthly/yearly; monthly and yearly schedule controls appear with correct prefilled values; editing frequency marks the screen dirty and Save persists via `AppState.updateExpense`; selecting none clears recurrence; enabling recurrence on a non-recurring expense saves it; all new labels use localized strings; historical recorded transactions are unchanged; updated recurrence produces previews matching the new schedule
+- [X] T010 [US2] Write widget tests in `test/ui/screens/expense_detail_recurrence_test.dart` for: recurrence section present and pre-filled for existing recurring expense; frequency dropdown offers none/daily/monthly/yearly; monthly and yearly schedule controls appear with correct prefilled values; editing frequency marks the screen dirty and Save persists via `AppState.updateExpense`; selecting none clears recurrence; enabling recurrence on a non-recurring expense saves it; all new labels use localized strings; historical recorded transactions are unchanged; updated recurrence produces previews matching the new schedule
 
 ### Implementation for User Story 2
 
-- [ ] T011 [US2] Add the recurrence section to `lib/ui/expense_detail_screen.dart` initialized from `widget.expense.recurrence` (frequency, day, month, defaults from source date), including frequency dropdown and conditional day/month selectors with localized labels; track recurrence state, include recurrence changes in `_hasChanges()`/`_markDirty()`, and update `_buildExpense()` to emit `null` when frequency is none or a `Recurrence` preserving existing reminder metadata and current active state
+- [X] T011 [US2] Add the recurrence section to `lib/ui/expense_detail_screen.dart` initialized from `widget.expense.recurrence` (frequency, day, month, defaults from source date), including frequency dropdown and conditional day/month selectors with localized labels; track recurrence state, include recurrence changes in `_hasChanges()`/`_markDirty()`, and update `_buildExpense()` to emit `null` when frequency is none or a `Recurrence` preserving existing reminder metadata and current active state
 
 **Checkpoint**: User Story 2 is functional and can be tested independently; saving changes updates future previews.
 
@@ -91,11 +91,11 @@ description: "Task list for recurring expense previews and edit controls"
 
 ### Tests for User Story 3
 
-- [ ] T012 [US3] Extend `test/ui/screens/expense_detail_recurrence_test.dart` with tests for: disable-future-payments control visibility and label; disabling marks dirty and persists `isActive = false`; no future previews appear in `HomeScreen` after disabling; original recorded transaction remains; disabled state persists after recreating `AppState` from stored preferences; re-enabling persists `isActive = true` and resumes previews from the next eligible date without recreating missed dates
+- [X] T012 [US3] Extend `test/ui/screens/expense_detail_recurrence_test.dart` with tests for: disable-future-payments control visibility and label; disabling marks dirty and persists `isActive = false`; no future previews appear in `HomeScreen` after disabling; original recorded transaction remains; disabled state persists after recreating `AppState` from stored preferences; re-enabling persists `isActive = true` and resumes previews from the next eligible date without recreating missed dates
 
 ### Implementation for User Story 3
 
-- [ ] T013 [US3] Add the disable-future-payments control to the recurrence section in `lib/ui/expense_detail_screen.dart`, wired to recurrence active state (`isActive`), contributing to dirty detection and saved through `Recurrence.copyWith`/`_buildExpense`; ensure toggling preserves frequency/day/month fields for re-enabling and does not mutate `widget.expense` or historical data
+- [X] T013 [US3] Add the disable-future-payments control to the recurrence section in `lib/ui/expense_detail_screen.dart`, wired to recurrence active state (`isActive`), contributing to dirty detection and saved through `Recurrence.copyWith`/`_buildExpense`; ensure toggling preserves frequency/day/month fields for re-enabling and does not mutate `widget.expense` or historical data
 
 **Checkpoint**: All three user stories are functional and independently testable.
 
@@ -105,9 +105,9 @@ description: "Task list for recurring expense previews and edit controls"
 
 **Purpose**: Final verification, localization parity, and validation across stories.
 
-- [ ] T014 [P] Add a localization parity test in `test/l10n/recurring_strings_parity_test.dart` verifying every new recurring/preview key exists in both `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb` and that Italian translations are non-empty
-- [ ] T015 Run `flutter analyze` and `flutter test` from the repository root and fix all errors/failures in the files touched by this feature
-- [ ] T016 Run the validation scenarios in `specs/004-fix-recurring-expenses/quickstart.md` and confirm all automated checks pass; record any manual-only validation gaps in `specs/004-fix-recurring-expenses/tasks.md` notes
+- [X] T014 [P] Add a localization parity test in `test/l10n/recurring_strings_parity_test.dart` verifying every new recurring/preview key exists in both `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb` and that Italian translations are non-empty
+- [X] T015 Run `flutter analyze` and `flutter test` from the repository root and fix all errors/failures in the files touched by this feature
+- [X] T016 Run the validation scenarios in `specs/004-fix-recurring-expenses/quickstart.md` and confirm all automated checks pass; record any manual-only validation gaps in `specs/004-fix-recurring-expenses/tasks.md` notes
 
 ---
 
@@ -199,3 +199,4 @@ Task: "Update lib/ui/home_screen.dart for recurring previews ..."
 - Preview occurrences are never persisted and must never feed recorded totals, statistics, budgets, widgets, or exports.
 - All new user-facing strings live in both `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`; no hardcoded labels.
 - Commit after each task or logical group; stop at checkpoints to validate stories independently.
+- T016 validation notes: `flutter analyze` passed with no issues and the full `flutter test` suite passed (122 tests). On-device manual quickstart scenarios were not executed in this environment; automated widget/unit tests cover the preview, edit-frequency, disable/re-enable, localization, and persistence flows.

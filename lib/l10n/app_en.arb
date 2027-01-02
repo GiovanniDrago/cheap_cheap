@@ -26,6 +26,17 @@
   "recurrenceDaily": "Daily",
   "recurrenceMonthly": "Monthly",
   "recurrenceYearly": "Yearly",
+  "recurrencePreview": "Preview",
+  "recurrencePreviewA11y": "Preview of {name} on {date}: {amount}",
+  "@recurrencePreviewA11y": {
+    "description": "Accessibility label for a recurring transaction preview",
+    "placeholders": {
+      "name": {"type": "String"},
+      "date": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "recurrenceDisableFuturePayments": "Disable future payments",
   "reminder": "Reminder",
   "daysBefore": "Days before",
   "message": "Message",

@@ -2,6 +2,7 @@ import 'package:cheapcheap/data/icon_options.dart';
 import 'package:cheapcheap/l10n/generated/app_localizations.dart';
 import 'package:cheapcheap/models/category.dart';
 import 'package:cheapcheap/models/expense.dart';
+import 'package:cheapcheap/models/recurrence.dart';
 import 'package:cheapcheap/services/notification_service.dart';
 import 'package:cheapcheap/state/app_state.dart';
 import 'package:cheapcheap/ui/widgets/icon_picker.dart';
@@ -40,6 +41,10 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
   bool _expenseReminderEnabled = false;
   int _expenseReminderDaysBefore = 1;
   TimeOfDay _expenseReminderTime = const TimeOfDay(hour: 9, minute: 0);
+  RecurrenceType _recurrenceType = RecurrenceType.none;
+  int _recurrenceDay = 1;
+  int _recurrenceMonth = 1;
+  bool _recurrenceActive = true;
   bool _splitExpanded = false;
   bool _splitEnabled = false;
   int _splitPayments = 2;
@@ -70,6 +75,11 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
       minute: expense.reminderMinute ?? 0,
     );
     _expenseReminderMessageController.text = expense.reminderMessage;
+    final recurrence = expense.recurrence;
+    _recurrenceType = recurrence?.type ?? RecurrenceType.none;
+    _recurrenceDay = recurrence?.dayOfMonth ?? expense.date.day;
+    _recurrenceMonth = recurrence?.monthOfYear ?? expense.date.month;
+    _recurrenceActive = recurrence?.isActive ?? true;
     _splitExpanded = widget.initialSplitExpanded;
     final splitPlan = expense.splitPlan;
     _splitEnabled = splitPlan != null && splitPlan.totalPayments > 1;
@@ -118,7 +128,11 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     final locale = _localeCode;
     if (locale == null) return;
     final dateFormat = context.read<AppState>().settings.dateFormat;
-    _dateController.text = formatDateField(_selectedDate, locale, dateFormat: dateFormat);
+    _dateController.text = formatDateField(
+      _selectedDate,
+      locale,
+      dateFormat: dateFormat,
+    );
   }
 
   bool _hasChanges() {
@@ -126,6 +140,10 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     final updated = _buildExpense();
     final splitEqual = _splitEquals(original.splitPlan, updated.splitPlan);
     final reminderEqual = _expenseReminderEquals(original, updated);
+    final recurrenceEqual = _recurrenceEquals(
+      original.recurrence,
+      updated.recurrence,
+    );
     final refundEqual =
         original.refundDate == updated.refundDate &&
         original.refundNote == updated.refundNote;
@@ -137,8 +155,21 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
         original.categoryId != updated.categoryId ||
         original.note != updated.note ||
         !reminderEqual ||
+        !recurrenceEqual ||
         !splitEqual ||
         !refundEqual;
+  }
+
+  bool _recurrenceEquals(Recurrence? a, Recurrence? b) {
+    if (a == null && b == null) return true;
+    if (a == null || b == null) return false;
+    return a.type == b.type &&
+        a.dayOfMonth == b.dayOfMonth &&
+        a.monthOfYear == b.monthOfYear &&
+        a.reminderEnabled == b.reminderEnabled &&
+        a.reminderDaysBefore == b.reminderDaysBefore &&
+        a.reminderMessage == b.reminderMessage &&
+        a.isActive == b.isActive;
   }
 
   bool _expenseReminderEquals(Expense a, Expense b) {
@@ -188,6 +219,34 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
   Expense _buildExpense() {
     final amount = parseAmount(_amountController.text);
     final strings = AppLocalizations.of(context)!;
+    final existingRecurrence = widget.expense.recurrence;
+    final keepsLegacyDayFallback =
+        existingRecurrence != null &&
+        existingRecurrence.type == _recurrenceType &&
+        existingRecurrence.dayOfMonth == null &&
+        _recurrenceDay == widget.expense.date.day;
+    final keepsLegacyMonthFallback =
+        existingRecurrence != null &&
+        existingRecurrence.type == _recurrenceType &&
+        existingRecurrence.monthOfYear == null &&
+        _recurrenceMonth == widget.expense.date.month;
+    final recurrence = _recurrenceType == RecurrenceType.none
+        ? null
+        : Recurrence(
+            type: _recurrenceType,
+            dayOfMonth:
+                _recurrenceType == RecurrenceType.monthly ||
+                    _recurrenceType == RecurrenceType.yearly
+                ? (keepsLegacyDayFallback ? null : _recurrenceDay)
+                : null,
+            monthOfYear: _recurrenceType == RecurrenceType.yearly
+                ? (keepsLegacyMonthFallback ? null : _recurrenceMonth)
+                : null,
+            reminderEnabled: existingRecurrence?.reminderEnabled ?? false,
+            reminderDaysBefore: existingRecurrence?.reminderDaysBefore ?? 1,
+            reminderMessage: existingRecurrence?.reminderMessage ?? '',
+            isActive: _recurrenceActive,
+          );
     final splitPlan = _splitEnabled
         ? SplitPlan(
             totalPayments: _splitPayments,
@@ -207,6 +266,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
       iconId: _iconId,
       categoryId: _selectedCategory?.id,
       note: _noteController.text.trim(),
+      recurrence: recurrence,
       reminderEnabled: _expenseReminderEnabled,
       reminderDaysBefore: _expenseReminderDaysBefore,
       reminderHour: _expenseReminderTime.hour,
@@ -302,7 +362,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                          IconButton(
+                        IconButton(
                           icon: const Icon(Icons.calendar_today),
                           onPressed: () async {
                             final state = context.read<AppState>();
@@ -311,7 +371,10 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                               initialDate: date,
                               firstDate: DateTime(2018, 1),
                               lastDate: DateTime(2100, 12),
-                              locale: pickerLocale(state.locale, state.settings.weekStart),
+                              locale: pickerLocale(
+                                state.locale,
+                                state.settings.weekStart,
+                              ),
                             );
                             if (picked != null) {
                               setState(() => date = picked);
@@ -751,6 +814,156 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
               ),
             ),
           ],
+          const SizedBox(height: 16),
+          Card(
+            key: const ValueKey('detail-recurrence-section'),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    strings.recurrence,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<RecurrenceType>(
+                    key: ValueKey(
+                      'detail-recurrence-type-${_recurrenceType.name}',
+                    ),
+                    initialValue: _recurrenceType,
+                    decoration: InputDecoration(
+                      labelText: strings.reminderFrequency,
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: RecurrenceType.none,
+                        child: Text(strings.recurrenceNone),
+                      ),
+                      DropdownMenuItem(
+                        value: RecurrenceType.daily,
+                        child: Text(strings.recurrenceDaily),
+                      ),
+                      DropdownMenuItem(
+                        value: RecurrenceType.monthly,
+                        child: Text(strings.recurrenceMonthly),
+                      ),
+                      DropdownMenuItem(
+                        value: RecurrenceType.yearly,
+                        child: Text(strings.recurrenceYearly),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() {
+                        if (_recurrenceType == RecurrenceType.none &&
+                            value != RecurrenceType.none) {
+                          _recurrenceActive = true;
+                        }
+                        _recurrenceType = value;
+                      });
+                      _markDirty();
+                    },
+                  ),
+                  if (_recurrenceType == RecurrenceType.monthly) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int>(
+                      key: ValueKey('detail-recurrence-day-$_recurrenceDay'),
+                      initialValue: _recurrenceDay,
+                      decoration: InputDecoration(
+                        labelText: strings.dayOfMonth,
+                      ),
+                      items: List.generate(31, (index) => index + 1)
+                          .map(
+                            (day) => DropdownMenuItem(
+                              value: day,
+                              child: Text(day.toString()),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _recurrenceDay = value);
+                        _markDirty();
+                      },
+                    ),
+                  ],
+                  if (_recurrenceType == RecurrenceType.yearly) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            key: ValueKey(
+                              'detail-recurrence-month-$_recurrenceMonth',
+                            ),
+                            initialValue: _recurrenceMonth,
+                            decoration: InputDecoration(
+                              labelText: strings.month,
+                            ),
+                            items: List.generate(12, (index) => index + 1)
+                                .map(
+                                  (month) => DropdownMenuItem(
+                                    value: month,
+                                    child: Text(month.toString()),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() => _recurrenceMonth = value);
+                              _markDirty();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            key: ValueKey(
+                              'detail-recurrence-day-$_recurrenceDay',
+                            ),
+                            initialValue: _recurrenceDay,
+                            decoration: InputDecoration(labelText: strings.day),
+                            items: List.generate(31, (index) => index + 1)
+                                .map(
+                                  (day) => DropdownMenuItem(
+                                    value: day,
+                                    child: Text(day.toString()),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() => _recurrenceDay = value);
+                              _markDirty();
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (_recurrenceType != RecurrenceType.none)
+                    SwitchListTile(
+                      key: const ValueKey('detail-recurrence-future-payments'),
+                      contentPadding: EdgeInsets.zero,
+                      value: !_recurrenceActive,
+                      onChanged: (disable) {
+                        setState(() => _recurrenceActive = !disable);
+                        _markDirty();
+                      },
+                      title: Text(strings.recurrenceDisableFuturePayments),
+                    ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           ExpansionTile(
             initiallyExpanded: _splitExpanded,

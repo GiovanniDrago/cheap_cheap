@@ -90,6 +90,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurrenceYearly => 'Yearly';
 
   @override
+  String get recurrencePreview => 'Preview';
+
+  @override
+  String recurrencePreviewA11y(String name, String date, String amount) {
+    return 'Preview of $name on $date: $amount';
+  }
+
+  @override
+  String get recurrenceDisableFuturePayments => 'Disable future payments';
+
+  @override
   String get reminder => 'Reminder';
 
   @override

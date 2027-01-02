@@ -1,6 +1,7 @@
 import 'package:cheapcheap/data/icon_options.dart';
 import 'package:cheapcheap/l10n/generated/app_localizations.dart';
 import 'package:cheapcheap/models/expense.dart';
+import 'package:cheapcheap/models/recurring_occurrence.dart';
 import 'package:cheapcheap/navigation/app_router.dart';
 import 'package:cheapcheap/state/app_state.dart';
 import 'package:cheapcheap/ui/widgets/month_year_picker_dialog.dart';
@@ -133,7 +134,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               initialDate: date,
                               firstDate: DateTime(2018, 1),
                               lastDate: DateTime(2100, 12),
-                              locale: pickerLocale(state.locale, state.settings.weekStart),
+                              locale: pickerLocale(
+                                state.locale,
+                                state.settings.weekStart,
+                              ),
                             );
                             if (picked != null) {
                               setState(() => date = picked);
@@ -358,9 +362,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 itemBuilder: (context, index) {
                   final month = _monthForIndex(index);
                   final allocations = state.expenseAllocationsForMonth(month);
+                  final previews = state.previewOccurrencesForMonth(month);
                   return _ExpenseMonthView(
                     month: month,
                     allocations: allocations,
+                    previews: previews,
                     currency: state.settings.currency,
                     locale: locale,
                     onExpenseTap: _openExpenseDetails,
@@ -400,6 +406,7 @@ class _ExpenseMonthView extends StatelessWidget {
   const _ExpenseMonthView({
     required this.month,
     required this.allocations,
+    required this.previews,
     required this.currency,
     required this.locale,
     required this.onExpenseTap,
@@ -408,6 +415,7 @@ class _ExpenseMonthView extends StatelessWidget {
 
   final DateTime month;
   final List<ExpenseAllocation> allocations;
+  final List<RecurringOccurrence> previews;
   final String currency;
   final String locale;
   final void Function(Expense expense) onExpenseTap;
@@ -415,7 +423,7 @@ class _ExpenseMonthView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (allocations.isEmpty) {
+    if (allocations.isEmpty && previews.isEmpty) {
       final strings = AppLocalizations.of(context)!;
       return Center(
         child: Text(
@@ -425,22 +433,30 @@ class _ExpenseMonthView extends StatelessWidget {
       );
     }
 
-    final grouped = <DateTime, List<ExpenseAllocation>>{};
+    final groupedAllocations = <DateTime, List<ExpenseAllocation>>{};
     for (final allocation in allocations) {
       final day = dateOnly(allocation.date);
-      grouped.putIfAbsent(day, () => []).add(allocation);
+      groupedAllocations.putIfAbsent(day, () => []).add(allocation);
     }
-    final days = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
+    final groupedPreviews = <DateTime, List<RecurringOccurrence>>{};
+    for (final preview in previews) {
+      final day = dateOnly(preview.date);
+      groupedPreviews.putIfAbsent(day, () => []).add(preview);
+    }
+    final days = {...groupedAllocations.keys, ...groupedPreviews.keys}.toList()
+      ..sort((a, b) => b.compareTo(a));
 
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       itemCount: days.length,
       itemBuilder: (context, index) {
         final day = days[index];
-        final dayAllocations = grouped[day] ?? [];
+        final dayAllocations = groupedAllocations[day] ?? const [];
+        final dayPreviews = groupedPreviews[day] ?? const [];
         return _ExpenseDaySection(
           date: day,
           allocations: dayAllocations,
+          previews: dayPreviews,
           currency: currency,
           locale: locale,
           onExpenseTap: onExpenseTap,
@@ -455,6 +471,7 @@ class _ExpenseDaySection extends StatelessWidget {
   const _ExpenseDaySection({
     required this.date,
     required this.allocations,
+    required this.previews,
     required this.currency,
     required this.locale,
     required this.onExpenseTap,
@@ -463,6 +480,7 @@ class _ExpenseDaySection extends StatelessWidget {
 
   final DateTime date;
   final List<ExpenseAllocation> allocations;
+  final List<RecurringOccurrence> previews;
   final String currency;
   final String locale;
   final void Function(Expense expense) onExpenseTap;
@@ -540,6 +558,88 @@ class _ExpenseDaySection extends StatelessWidget {
                   ],
                 ),
               ),
+            );
+          }),
+          ...previews.map((preview) {
+            final expense = preview.source;
+            final option = iconOptionById(expense.iconId);
+            final strings = AppLocalizations.of(context)!;
+            final formattedAmount = formatCurrency(
+              expense.amount * (expense.isIncome ? 1 : -1),
+              currency,
+              locale,
+            );
+            final previewCard = Card(
+              elevation: 0,
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
+              child: ListTile(
+                onTap: () => onExpenseTap(expense),
+                leading: CircleAvatar(
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.secondaryContainer,
+                  child: Icon(option.icon, color: option.color),
+                ),
+                title: Text(expense.name),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.repeat,
+                          size: 14,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          strings.recurrencePreview,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
+                    ),
+                    if (expense.note.isNotEmpty) Text(expense.note),
+                  ],
+                ),
+                trailing: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formattedAmount,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: expense.isIncome
+                            ? Colors.green[700]
+                            : Colors.red[700],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+            return Semantics(
+              key: ValueKey(
+                'recurring-preview-${expense.id}-${preview.date.toIso8601String()}',
+              ),
+              label: strings.recurrencePreviewA11y(
+                expense.name,
+                formatDateShort(preview.date, locale),
+                formattedAmount,
+              ),
+              button: true,
+              child: ExcludeSemantics(child: previewCard),
             );
           }),
         ],

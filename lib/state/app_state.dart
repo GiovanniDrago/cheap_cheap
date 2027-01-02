@@ -4,12 +4,14 @@ import 'dart:math';
 import 'package:cheapcheap/config.dart';
 import 'package:cheapcheap/data/defaults.dart';
 import 'package:cheapcheap/domain/finance_calculator.dart';
+import 'package:cheapcheap/domain/recurrence_calculator.dart';
 import 'package:cheapcheap/models/budget.dart';
 import 'package:cheapcheap/models/category.dart';
 import 'package:cheapcheap/models/expense.dart';
 import 'package:cheapcheap/models/profile.dart';
 import 'package:cheapcheap/models/quest.dart';
 import 'package:cheapcheap/models/recurrence.dart';
+import 'package:cheapcheap/models/recurring_occurrence.dart';
 import 'package:cheapcheap/models/reminder.dart';
 import 'package:cheapcheap/models/settings.dart';
 import 'package:cheapcheap/models/stat_key.dart';
@@ -429,6 +431,17 @@ class AppState extends ChangeNotifier {
 
   List<ExpenseAllocation> expenseAllocationsForMonth(DateTime month) {
     return FinanceCalculator.expenseAllocationsForMonth(expenses, month);
+  }
+
+  List<RecurringOccurrence> previewOccurrencesForMonth(
+    DateTime month, {
+    DateTime? now,
+  }) {
+    return RecurrenceCalculator.previewOccurrencesForMonth(
+      expenses,
+      month,
+      now: now,
+    );
   }
 
   Future<NotificationScheduleStatus?> updateExpense(Expense expense) async {
